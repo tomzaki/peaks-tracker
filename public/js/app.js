@@ -267,6 +267,15 @@ function renderHikesList() {
       </button>`;
     }).join('');
 
+    const photosHtml = (h.photos && h.photos.length)
+      ? `<div class="flex flex-wrap gap-2 mt-3">
+          ${h.photos.map(ph => {
+            const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+            return `<img src="${url}" loading="lazy" onclick="openLightbox('${url}')" alt="${ph.caption || h.title}" class="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-pointer hover:opacity-90 transition" />`;
+          }).join('')}
+        </div>`
+      : '';
+
     return `
       <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -295,6 +304,7 @@ function renderHikesList() {
           ${peakChips || '<span class="text-xs italic text-slate-400">No specific 3500 peaks linked (training / scenic hike)</span>'}
         </div>
         ${h.notes ? `<p class="text-sm text-slate-600 mt-3 leading-relaxed">${h.notes}</p>` : ''}
+        ${photosHtml}
       </article>`;
   }).join('');
 

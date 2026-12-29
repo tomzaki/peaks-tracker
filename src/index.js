@@ -165,6 +165,20 @@ export default {
       return Response.json({ key });
     }
 
+    // GET /api/media/:key — stream uploaded photos (or GPX files) from R2
+    if (request.method === 'GET' && pathname.startsWith('/api/media/')) {
+      const key = decodeURIComponent(pathname.slice('/api/media/'.length));
+      const object = await env.MEDIA_BUCKET.get(key);
+      if (!object) {
+        return new Response('Not found', { status: 404 });
+      }
+      const headers = new Headers();
+      object.writeHttpMetadata(headers);
+      headers.set('etag', object.httpEtag);
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      return new Response(object.body, { headers });
+    }
+
     // Fallback to static assets
     return env.ASSETS.fetch(request);
   }
