@@ -121,10 +121,9 @@ function updateHeaderStats() {
   const activePeaks = PEAKS.filter(p => p.is_accessible !== 0);
   const totalPeaks = activePeaks.length; // 33
 
-  let baseDone = 0;         // Any accessible peak climbed >= 1 time in any season (out of 33)
-  let winterCount = 0;      // Any accessible peak climbed >= 1 time in winter (out of 33)
-  let req4WinterDone = 0;   // Req 4 peaks climbed >= 1 time in winter (out of 4)
-  let req4Count = 0;        // Req 4 peaks fully complete: >= 2 climbs total & >= 1 in winter (out of 4)
+  let baseDone = 0;
+  let winterCount = 0;
+  let req4Count = 0;
 
   activePeaks.forEach(p => {
     const s = stats[p.id];
@@ -132,8 +131,14 @@ function updateHeaderStats() {
     if (s.winterReached >= 1) winterCount++;
 
     if (p.is_winter_four) {
-      if (s.winterReached >= 1) req4WinterDone++;
-      if (s.totalReached >= 2 && s.winterReached >= 1) req4Count++;
+      if (s.winterReached >= 1) {
+        req4Count++;
+        patchDone += Math.min(s.totalReached, 2);
+      } else {
+        patchDone += Math.min(s.totalReached, 1);
+      }
+    } else {
+      patchDone += Math.min(s.totalReached, 1);
     }
   });
 
