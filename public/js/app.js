@@ -528,50 +528,204 @@ function openCsvModal() {
 function closeCsvModal() {
   document.getElementById('csv-modal').classList.add('hidden');
 }
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(cell);
+        cell = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = '';
+      } else {
+        cell += ch;
+      }
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+
 function downloadCsvTemplate() {
-  const csv = 'Date,Title,Peak,Status,Reason,Distance,Gain,StravaURL,Notes\n2026-08-10,Hunter via Spruceton,Hunter,reached,,7.2,2200,https://strava.com/,Great fire tower views\n';
+  const csv = [
+    'Date,Title,Peak,Status,Reason,Distance,Gain,Hikers,StravaURL,Notes',
+    '2024-02-17,Blackhead Range Winter Traverse,Blackhead,reached,,8.4,2950,"Tom, Jamie, Faith, Chris",https://strava.com/,Icy conditions along the ridge',
+    '2024-02-17,Blackhead Range Winter Traverse,Black Dome,reached,,8.4,2950,"Tom, Jamie, Faith, Chris",https://strava.com/,Icy conditions along the ridge',
+    '2024-02-17,Blackhead Range Winter Traverse,Thomas Cole,reached,,8.4,2950,"Tom, Jamie, Faith, Chris",https://strava.com/,Icy conditions along the ridge'
+  ].join('\n') + '\n';
   const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'catskill-3500-template.csv';
   a.click();
 }
+
+async function resolveHikerIdsFromCsv(hikersStr) {
+  if (!hikersStr || !hikersStr.trim()) {
+    return getDefaultHikerIds();
+  }
+  const names = hikersStr.split(/[,;]/).map(n => n.trim()).filter(Boolean);
+  const ids = [];
+
+  for (const rawName of names) {
+    const lower = rawName.toLowerCase();
+    let match = HIKERS.find(h => {
+      const full = `${h.firstname} ${h.lastname || ''}`.trim().toLowerCase();
+      return full === lower || (h.firstname || '').toLowerCase() === lower;
+    });
+
+    if (!match) {
+      const parts = rawName.split(/\s+/);
+      const firstname = parts[0];
+      const lastname = parts.slice(1).join(' ');
+      match = await window.PeaksAPI.createHiker(firstname, lastname);
+      HIKERS.push(match);
+    }
+
+    if (!ids.includes(match.id)) ids.push(match.id);
+  }
+  return ids;
+}
+
 async function importCsvFile(event) {
   const file = event.target.files[0];
   if (!file) return;
-  const text = await file.text();
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  let added = 0;
 
-  for (let i = 1; i < lines.length; i++) {
-    const [date, title, peakName, status, reason, dist, gain, stravaUrl, notes] = lines[i].split(',').map(c => c.trim());
-    if (!date || !title) continue;
-    const match = PEAKS.find(p => p.name.toLowerCase() === (peakName || '').toLowerCase());
-    await window.PeaksAPI.createHike({
-      title,
-      date,
-      distance_mi: dist ? parseFloat(dist) : null,
-      elevation_gain_ft: gain ? parseInt(gain, 10) : null,
-      strava_url: stravaUrl || null,
-      notes: notes || null,
-      gpx_r2_key: null,
-      simplified_geojson: null,
-      hiker_ids: getDefaultHikerIds(),
-      peaks: match ? [{
-        peak_id: match.id,
-        season: isWinterDate(date) ? 'winter' : 'summer',
-        status: (status || 'reached').toLowerCase() === 'attempted' ? 'attempted' : 'reached',
-        reason: reason || null
-      }] : [],
-      photos: []
-    });
-    added++;
+  const statusEl = document.getElementById('csv-status');
+  statusEl.textContent = 'Parsing and importing...';
+
+  try {
+    const text = await file.text();
+    const rows = parseCsvRows(text);
+    if (rows.length < 2) {
+      statusEl.textContent = 'CSV file appears empty.';
+      return;
+    }
+
+    // Header-aware mapping (supports optional Hikers column in any order)
+    const headers = rows[0].map(h => h.trim().toLowerCase());
+    const idx = name => headers.indexOf(name);
+    const col = {
+      date: idx('date'),
+      title: idx('title'),
+      peak: idx('peak'),
+      status: idx('status'),
+      reason: idx('reason'),
+      distance: idx('distance'),
+      gain: idx('gain'),
+      hikers: idx('hikers'),
+      strava: idx('stravaurl'),
+      notes: idx('notes')
+    };
+
+    // Group rows by Date + Title
+    const groups = new Map();
+
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const get = k => (col[k] >= 0 && r[col[k]] !== undefined ? r[col[k]].trim() : '');
+
+      const date = get('date');
+      const title = get('title');
+      if (!date || !title) continue;
+
+      const key = `${date}::${title.toLowerCase()}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          date,
+          title,
+          distance_mi: get('distance') ? parseFloat(get('distance')) : null,
+          elevation_gain_ft: get('gain') ? parseInt(get('gain'), 10) : null,
+          hikersStr: get('hikers'),
+          strava_url: get('strava') || null,
+          notesSet: new Set(),
+          peaks: []
+        });
+      }
+
+      const g = groups.get(key);
+      if (g.distance_mi === null && get('distance')) g.distance_mi = parseFloat(get('distance'));
+      if (g.elevation_gain_ft === null && get('gain')) g.elevation_gain_ft = parseInt(get('gain'), 10);
+      if (!g.hikersStr && get('hikers')) g.hikersStr = get('hikers');
+      if (!g.strava_url && get('strava')) g.strava_url = get('strava');
+      if (get('notes')) g.notesSet.add(get('notes'));
+
+      const peakName = get('peak');
+      if (peakName) {
+        const match = PEAKS.find(p => p.name.toLowerCase() === peakName.toLowerCase());
+        if (match && !g.peaks.some(p => p.peak_id === match.id)) {
+          const st = (get('status') || 'reached').toLowerCase() === 'attempted' ? 'attempted' : 'reached';
+          g.peaks.push({
+            peak_id: match.id,
+            season: isWinterDate(date) ? 'winter' : 'summer',
+            status: st,
+            reason: st === 'attempted' ? (get('reason') || null) : null
+          });
+        }
+      }
+    }
+
+    let added = 0;
+    for (const g of groups.values()) {
+      const hiker_ids = await resolveHikerIdsFromCsv(g.hikersStr);
+      const notes = g.notesSet.size ? Array.from(g.notesSet).join(' | ') : null;
+
+      await window.PeaksAPI.createHike({
+        title: g.title,
+        date: g.date,
+        distance_mi: g.distance_mi,
+        elevation_gain_ft: g.elevation_gain_ft,
+        strava_url: g.strava_url,
+        notes,
+        gpx_r2_key: null,
+        simplified_geojson: null,
+        hiker_ids,
+        peaks: g.peaks,
+        photos: []
+      });
+      added++;
+    }
+
+    hikes = await window.PeaksAPI.loadHikes();
+    refreshAll();
+    statusEl.textContent = `Imported ${added} grouped hike(s)!`;
+    showToast(`Imported ${added} hike(s) from CSV!`);
+    event.target.value = '';
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = `Import failed: ${err.message}`;
+    showToast(`CSV import failed: ${err.message}`);
   }
-
-  hikes = await window.PeaksAPI.loadHikes();
-  refreshAll();
-  document.getElementById('csv-status').textContent = `Imported ${added} hike(s)!`;
-  showToast(`Imported ${added} hike(s) from CSV!`);
 }
 
 function openLightbox(src) {

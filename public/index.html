@@ -265,6 +265,10 @@
         <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span><span>Attempted Only</span></div>
         <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-slate-500 inline-block"></span><span>Remaining</span></div>
         <div class="border-t border-slate-200 pt-1.5 mt-1.5 space-y-1">
+          <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-slate-600 text-white text-[9px] flex items-center justify-center shrink-0">★</span><span>Required Winter 4</span></div>
+          <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-slate-600 text-white text-[8px] flex items-center justify-center shrink-0">▲</span><span>Standard Peak (31)</span></div>
+        </div>
+        <div class="border-t border-slate-200 pt-1.5 mt-1.5 space-y-1">
           <div class="flex items-center gap-2"><span class="w-5 h-1 bg-emerald-600 rounded inline-block"></span><span>Reached Route</span></div>
           <div class="flex items-center gap-2"><span class="w-5 h-1 bg-amber-500 rounded inline-block" style="border-top: 2px dashed #d97706;"></span><span>Attempted Route</span></div>
         </div>
@@ -342,7 +346,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Distance (mi)</label>
-            <input id="hf-distance" type="number" step="0.1" placeholder="e.g., 9.4" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
+            <input id="hf-distance" type="number" step="0.01" placeholder="e.g., 9.4" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Elev. Gain (ft)</label>
@@ -429,7 +433,7 @@
       <div class="p-6 space-y-4">
         <p class="text-sm text-slate-600">
           Upload a CSV exported from your spreadsheet. Expected columns:
-          <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono text-forest-800">Date, Title, Peak, Status, Reason, Distance, Gain, StravaURL, Notes</code>
+          <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono text-forest-800">Date, Title, Peak, Status, Reason, Distance, Gain, Hikers, StravaURL, Notes</code>
         </p>
         <button onclick="downloadCsvTemplate()" class="px-3.5 py-2 rounded-xl bg-forest-100 hover:bg-emerald-100 text-forest-800 text-xs font-bold flex items-center gap-1.5 transition">
           <i data-lucide="download" class="w-4 h-4"></i>
