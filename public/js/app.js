@@ -539,7 +539,7 @@ async function saveHike(event) {
     }
 
     const uploadedPhotos = [];
-    for (const file of photoFiles) {
+    for (const file of tempPhotoFiles) {
       let lat = null;
       let lng = null;
       if (window.exifr) {
