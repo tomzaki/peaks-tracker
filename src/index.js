@@ -10,6 +10,14 @@ export default {
         return Response.json({ error: 'Unauthorized: admin access required' }, { status: 401 });
       }
     }
+    // GET /api/auth/verify — lets the UI validate the admin password before unlocking
+    if (request.method === 'GET' && pathname === '/api/auth/verify') {
+      const token = request.headers.get('X-Admin-Key');
+      if (!env.ADMIN_PASSWORD || token !== env.ADMIN_PASSWORD) {
+        return Response.json({ ok: false }, { status: 401 });
+      }
+      return Response.json({ ok: true });
+    }
 
     // GET /api/peaks
     if (request.method === 'GET' && pathname === '/api/peaks') {

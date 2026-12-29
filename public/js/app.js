@@ -224,7 +224,7 @@ function renderPeaksTable() {
           </td>
           <td class="py-3 px-4 text-right whitespace-nowrap">
             <button onclick="focusPeakOnMap(${p.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-forest-700 hover:bg-forest-100 transition mr-1">View on Map</button>
-            <button onclick="openHikeModalForPeak(${p.id}, ${isWinter})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Log</button>
+            <button onclick="openHikeModalForPeak(${p.id}, ${isWinter})" class="admin-only px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Log</button>
           </td>
         </tr>
       `);
@@ -335,10 +335,10 @@ function renderHikesList() {
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold flex items-center gap-1 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Strava</a>` : ''}
-            <button onclick="openEditHikeModal('${h.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-forest-800 transition" title="Edit">
+            <button onclick="openEditHikeModal('${h.id}')" class="admin-only p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-forest-800 transition" title="Edit">
               <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
-            <button onclick="deleteHike('${h.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition" title="Delete">
+            <button onclick="deleteHike('${h.id}')" class="admin-only p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition" title="Delete">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
@@ -978,25 +978,36 @@ function isAdminUnlocked() {
 
 function updateAdminUI() {
   const unlocked = isAdminUnlocked();
+  document.body.classList.toggle('admin-unlocked', unlocked);
   const btn = document.getElementById('admin-toggle-btn');
   if (btn) {
     btn.textContent = unlocked ? '🔓' : '🔒';
   }
-  // Optional: hide/show edit buttons with class="admin-only"
-  document.querySelectorAll('.admin-only').forEach(el => {
-    el.classList.toggle('hidden', !unlocked);
-  });
 }
 
-window.toggleAdminMode = function() {
+window.toggleAdminMode = async function() {
   if (isAdminUnlocked()) {
     localStorage.removeItem('peaks_admin_key');
-    showToast('Editing locked (read-only mode).');
-  } else {
-    const key = prompt('Enter admin password:');
-    if (!key) return;
-    localStorage.setItem('peaks_admin_key', key);
-    showToast('Editing unlocked.');
+    updateAdminUI();
+    showToast('Read-only mode enabled.');
+    return;
   }
-  updateAdminUI();
+
+  const key = prompt('Enter admin password:');
+  if (!key) return;
+
+  try {
+    const res = await fetch('/api/auth/verify', {
+      headers: { 'X-Admin-Key': key }
+    });
+    if (!res.ok) {
+      showToast('Incorrect password.');
+      return;
+    }
+    localStorage.setItem('peaks_admin_key', key);
+    updateAdminUI();
+    showToast('Editing unlocked.');
+  } catch (err) {
+    showToast('Could not verify password right now.');
+  }
 };

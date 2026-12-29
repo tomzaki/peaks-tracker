@@ -61,3 +61,7 @@ body {
 .modal-animate {
   animation: fadeInScale 0.18s ease-out forwards;
 }
+
+body:not(.admin-unlocked) .admin-only {
+  display: none !important;
+}
