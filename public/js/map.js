@@ -299,9 +299,9 @@ window.showPhotoMarker = function(lat, lng) {
 
   const icon = L.divIcon({
     className: '',
-    html: `<div class="w-6 h-6 rounded-full bg-rose-500 border-2 border-white shadow-lg flex items-center justify-center text-white text-[11px] ring-4 ring-rose-400/40">📷</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12]
+    html: `<div class="w-3 h-3 rounded-full bg-red-500 border-2 border-white shadow-md"></div>`,
+    iconSize: [12, 12],
+    iconAnchor: [6, 6]
   });
 
   photoHoverMarker = L.marker([latNum, lngNum], { icon, zIndexOffset: 1000 }).addTo(map);
