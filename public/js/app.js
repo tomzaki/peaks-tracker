@@ -91,10 +91,11 @@ function switchTab(tab) {
 
 function updateHeaderStats() {
   const stats = computePeakStats();
-  const totalPeaks = PEAKS.length;
+  const activePeaks = PEAKS.filter(p => p.is_accessible !== 0);
+  const totalPeaks = activePeaks.length;
   let summerCount = 0, winterCount = 0, req4Count = 0, overallAny = 0;
 
-  PEAKS.forEach(p => {
+  activePeaks.forEach(p => {
     const s = stats[p.id];
     if (s.summerDone) summerCount++;
     if (s.winterDone) winterCount++;
@@ -164,17 +165,20 @@ function renderPeaksTable() {
       const done = isWinter ? s.winterDone : s.summerDone;
       const attempts = isWinter ? s.winterAttempts : s.summerAttempts;
       const dateDone = isWinter ? s.winterDate : s.summerDate;
+      const isInaccessible = p.is_accessible === 0;
 
       if (q && !(`${p.name} ${rangeLabel} ${season}`.toLowerCase().includes(q))) return;
       if (peakStatusFilter === 'completed' && !done) return;
-      if (peakStatusFilter === 'remaining' && done) return;
+      if (peakStatusFilter === 'remaining' && (done || isInaccessible)) return;
       if (peakStatusFilter === 'req4' && !p.is_winter_four) return;
 
-      const statusBadge = done
-        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Completed</span>`
-        : attempts > 0
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i data-lucide="alert-circle" class="w-3 h-3"></i> Attempted</span>`
-          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Remaining</span>`;
+      const statusBadge = isInaccessible && !done
+        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="lock" class="w-3 h-3"></i> Inaccessible</span>`
+        : done
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Completed</span>`
+          : attempts > 0
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i data-lucide="alert-circle" class="w-3 h-3"></i> Attempted</span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Remaining</span>`;
 
       const seasonBadge = isWinter
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200"><i data-lucide="snowflake" class="w-3 h-3"></i> Winter</span>`
@@ -185,7 +189,7 @@ function renderPeaksTable() {
         : '';
 
       rows.push(`
-        <tr class="hover:bg-forest-50/60 transition">
+        <tr class="${isInaccessible ? 'opacity-60 bg-slate-50/60' : 'hover:bg-forest-50/60'} transition">
           <td class="py-3 px-4 font-bold text-slate-800">
             ${p.name} <span class="font-normal text-slate-400 text-xs">(${isWinter ? 'Winter' : 'Summer'})</span>${reqBadge}
           </td>

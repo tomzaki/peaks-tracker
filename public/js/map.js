@@ -83,14 +83,22 @@ function renderMapData() {
     const anyDone = s.summerDone || s.winterDone;
     const attemptedOnly = !anyDone && s.totalAttempts > 0;
 
-    const bgClass = anyDone ? 'bg-emerald-600' : attemptedOnly ? 'bg-amber-500' : 'bg-slate-600';
+    const isInaccessible = p.is_accessible === 0;
+    const bgClass = isInaccessible && !anyDone
+      ? 'bg-rose-700 opacity-75'
+      : anyDone
+        ? 'bg-emerald-600'
+        : attemptedOnly
+          ? 'bg-amber-500'
+          : 'bg-slate-600';
     const ringClass = s.winterDone ? 'winter-ring' : '';
     const isReqWinter = Boolean(p.is_winter_four);
     const elev = Number(p.elevation || 0);
+    const symbol = isInaccessible && !anyDone ? '✕' : (isReqWinter ? '★' : '▲');
 
     const icon = L.divIcon({
       className: '',
-      html: `<div class="peak-marker ${bgClass} ${ringClass}" style="width:24px;height:24px;" title="${p.name} (${elev} ft)">${isReqWinter ? '★' : '▲'}</div>`,
+      html: `<div class="peak-marker ${bgClass} ${ringClass}" style="width:24px;height:24px;" title="${p.name} (${elev} ft)${isInaccessible ? ' — Inaccessible' : ''}">${symbol}</div>`,
       iconSize: [24, 24],
       iconAnchor: [12, 12]
     });
@@ -156,6 +164,7 @@ function openMapPanel(peakId) {
   const p = getPeakById(peakId);
   if (!p) return;
   const stats = computePeakStats()[p.id];
+  const isInaccessible = p.is_accessible === 0;
 
   document.getElementById('mp-name').textContent = p.name;
   document.getElementById('mp-meta').textContent = `${Number(p.elevation || 0).toLocaleString()} ft · ${p.range || 'Catskills'}`;
@@ -165,13 +174,19 @@ function openMapPanel(peakId) {
   sBox.className = stats.summerDone
     ? 'p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs'
     : 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs';
-  document.getElementById('mp-summer-status').textContent = stats.summerDone ? `Completed (${stats.summerDate})` : 'Remaining';
+
+  document.getElementById('mp-summer-status').textContent = stats.summerDone
+    ? `Completed (${stats.summerDate})`
+    : (isInaccessible ? 'Inaccessible' : 'Remaining');
 
   const wBox = document.getElementById('mp-winter-box');
   wBox.className = stats.winterDone
     ? 'p-2.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 text-xs'
     : 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs';
-  document.getElementById('mp-winter-status').textContent = stats.winterDone ? `Completed (${stats.winterDate})` : 'Remaining';
+  
+  document.getElementById('mp-winter-status').textContent = stats.winterDone
+    ? `Completed (${stats.winterDate})`
+    : (isInaccessible ? 'Inaccessible' : 'Remaining');
 
   document.getElementById('mp-log-btn').onclick = () => openHikeModalForPeak(p.id, false);
 
