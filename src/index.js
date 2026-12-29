@@ -89,8 +89,16 @@ export default {
 
       for (const ph of (body.photos || [])) {
         await env.DB.prepare(
-          `INSERT INTO photos (id, hike_id, r2_key, caption) VALUES (?, ?, ?, ?)`
-        ).bind(crypto.randomUUID(), id, ph.r2_key, ph.caption ?? '').run();
+            `INSERT INTO photos (id, hike_id, r2_key, caption, lat, lng)
+            VALUES (?, ?, ?, ?, ?, ?)`
+        ).bind(
+            ph.id || crypto.randomUUID(),
+            hikeId,
+            ph.r2_key,
+            ph.caption || null,
+            ph.lat ?? null,
+            ph.lng ?? null
+        ).run();
       }
 
       return Response.json({ ok: true, id });
@@ -136,8 +144,16 @@ export default {
 
       for (const ph of (body.photos || [])) {
         await env.DB.prepare(
-          `INSERT INTO photos (id, hike_id, r2_key, caption) VALUES (?, ?, ?, ?)`
-        ).bind(crypto.randomUUID(), id, ph.r2_key, ph.caption ?? '').run();
+            `INSERT INTO photos (id, hike_id, r2_key, caption, lat, lng)
+            VALUES (?, ?, ?, ?, ?, ?)`
+        ).bind(
+            ph.id || crypto.randomUUID(),
+            hikeId,
+            ph.r2_key,
+            ph.caption || null,
+            ph.lat ?? null,
+            ph.lng ?? null
+        ).run();
       }
 
       return Response.json({ ok: true, id });
@@ -194,6 +210,21 @@ export default {
       const id = pathname.split('/')[3];
       await env.DB.prepare('DELETE FROM hike_hikers WHERE hiker_id = ?').bind(id).run();
       await env.DB.prepare('DELETE FROM hikers WHERE id = ?').bind(id).run();
+      return Response.json({ deleted: true });
+    }
+
+    // DELETE /api/photos/:id — delete photo record from D1 and file from R2
+    if (request.method === 'DELETE' && pathname.startsWith('/api/photos/')) {
+      const id = pathname.split('/')[3];
+      const photo = await env.DB.prepare('SELECT r2_key FROM photos WHERE id = ?').bind(id).first();
+      if (!photo) {
+        return Response.json({ error: 'Photo not found' }, { status: 404 });
+      }
+
+      if (photo.r2_key && env.MEDIA_BUCKET) {
+        await env.MEDIA_BUCKET.delete(photo.r2_key);
+      }
+      await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(id).run();
       return Response.json({ deleted: true });
     }
 

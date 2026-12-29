@@ -429,6 +429,7 @@ function openHikeModal() {
   document.getElementById('hike-form').reset();
   document.getElementById('hf-date').value = new Date().toISOString().split('T')[0];
   renderHikerChips();
+  renderExistingPhotos(null);
   document.getElementById('hike-modal').classList.remove('hidden');
   lucide.createIcons();
 }
@@ -451,6 +452,7 @@ function openEditHikeModal(id) {
 
   selectedHikerIds = new Set((h.hikers || []).map(hk => hk.id));
   renderHikerChips();
+  renderExistingPhotos(h);
 
   (h.peaks || []).forEach(hp => addPeakRow(hp.peak_id, hp.status, hp.reason || ''));
   lucide.createIcons();
@@ -536,10 +538,24 @@ async function saveHike(event) {
       gpx_r2_key = await window.PeaksAPI.uploadFile(tempGpxFile);
     }
 
-    const photos = [];
-    for (const file of tempPhotoFiles) {
-      const r2_key = await window.PeaksAPI.uploadFile(file);
-      photos.push({ r2_key, caption: '' });
+    const uploadedPhotos = [];
+    for (const file of photoFiles) {
+      let lat = null;
+      let lng = null;
+      if (window.exifr) {
+        try {
+          const gps = await window.exifr.gps(file);
+          if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
+            lat = gps.latitude;
+            lng = gps.longitude;
+          }
+        } catch (e) {
+          // No EXIF / unsupported format — leave null
+        }
+      }
+
+      const key = await window.PeaksAPI.uploadFile(file);
+      uploadedPhotos.push({ r2_key: key, caption: null, lat, lng });
     }
 
     const peaks = Array.from(document.querySelectorAll('#hf-peaks-container .peak-row')).map(r => ({
@@ -916,3 +932,42 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   refreshAll();
 });
+
+function renderExistingPhotos(hike) {
+  const container = document.getElementById('hf-existing-photos');
+  if (!container) return;
+  const photos = (hike && hike.photos) ? hike.photos : [];
+  if (!photos.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = photos.map(ph => {
+    const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+    return `
+      <div class="relative group w-16 h-16" data-photo-id="${ph.id}">
+        <img src="${url}" alt="${ph.caption || ''}" class="w-16 h-16 object-cover rounded-lg border border-slate-200" />
+        <button type="button" onclick="removeExistingPhoto('${hike.id}', '${ph.id}')" title="Delete photo"
+          class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow hover:bg-rose-700 transition">
+          ✕
+        </button>
+      </div>`;
+  }).join('');
+}
+
+window.removeExistingPhoto = async function(hikeId, photoId) {
+  if (!confirm('Delete this photo permanently?')) return;
+  try {
+    await window.PeaksAPI.deletePhoto(photoId);
+    const hike = hikes.find(h => h.id === hikeId);
+    if (hike && hike.photos) {
+      hike.photos = hike.photos.filter(ph => ph.id !== photoId);
+      renderExistingPhotos(hike);
+    }
+    refreshAll();
+    showToast('Photo deleted.');
+  } catch (err) {
+    console.error(err);
+    showToast(`Delete failed: ${err.message}`);
+  }
+};

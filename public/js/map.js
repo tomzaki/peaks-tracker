@@ -234,7 +234,12 @@ function openMapPanel(peakId) {
         ? `<div class="flex flex-wrap gap-1.5 mt-2">
             ${h.photos.map(ph => {
               const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
-              return `<img src="${url}" loading="lazy" onclick="openLightbox('${url}')" alt="${h.title}" class="w-12 h-12 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90" />`;
+              const hasGps = ph.lat != null && ph.lng != null;
+              const hoverAttrs = hasGps
+                ? `onmouseenter="showPhotoMarker(${ph.lat}, ${ph.lng})" onmouseleave="hidePhotoMarker()"`
+                : '';
+              const titleAttr = hasGps ? 'Hover to locate on map' : 'No GPS data in photo';
+              return `<img src="${url}" loading="lazy" ${hoverAttrs} title="${titleAttr}" onclick="openLightbox('${url}')" alt="${h.title}" class="w-12 h-12 object-cover rounded-lg border ${hasGps ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'} cursor-pointer hover:opacity-90 transition" />`;
             }).join('')}
           </div>`
         : '';
@@ -281,3 +286,30 @@ function focusPeakOnMap(peakId) {
     }
   }, 200);
 }
+
+let photoHoverMarker = null;
+
+window.showPhotoMarker = function(lat, lng) {
+  if (lat == null || lng == null || !map) return;
+  const latNum = Number(lat);
+  const lngNum = Number(lng);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
+
+  window.hidePhotoMarker();
+
+  const icon = L.divIcon({
+    className: '',
+    html: `<div class="w-6 h-6 rounded-full bg-rose-500 border-2 border-white shadow-lg flex items-center justify-center text-white text-[11px] ring-4 ring-rose-400/40">📷</div>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12]
+  });
+
+  photoHoverMarker = L.marker([latNum, lngNum], { icon, zIndexOffset: 1000 }).addTo(map);
+};
+
+window.hidePhotoMarker = function() {
+  if (photoHoverMarker && map) {
+    map.removeLayer(photoHoverMarker);
+    photoHoverMarker = null;
+  }
+};

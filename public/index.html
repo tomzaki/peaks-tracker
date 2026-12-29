@@ -403,6 +403,7 @@
               <i data-lucide="image" class="w-3.5 h-3.5 text-forest-700"></i>
               Photo Attachments
             </label>
+            <div id="hf-existing-photos" class="flex flex-wrap gap-2 mb-2"></div>
             <input id="hf-photos" type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" class="text-xs w-full text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-forest-100 file:text-forest-800 hover:file:bg-emerald-100 cursor-pointer" />
             <div id="hf-photo-previews" class="flex flex-wrap gap-1.5 mt-2"></div>
           </div>
@@ -476,6 +477,7 @@
   </div>
 
   <!-- Scripts (ordered via defer) -->
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
   <script src="./js/api.js" defer></script>
   <script src="./js/map.js" defer></script>
   <script src="./js/app.js" defer></script>

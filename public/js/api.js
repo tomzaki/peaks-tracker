@@ -37,7 +37,7 @@ window.PeaksAPI = {
     if (!res.ok) throw new Error('Failed to update hiker');
     return res.json();
   },
-  
+
   async deleteHiker(id) {
     const res = await fetch(`/api/hikers/${id}`, { method: 'DELETE' });
     if (!res.ok) throw new Error('Failed to delete hiker');
@@ -79,6 +79,12 @@ window.PeaksAPI = {
     if (!res.ok) throw new Error(`POST /api/upload failed (${res.status})`);
     const data = await res.json();
     return data.key;
+  },
+
+  async deletePhoto(id) {
+    const res = await fetch(`/api/photos/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('Failed to delete photo');
+    return res.json();
   },
 
   // Parses a Garmin .gpx file into [[lat, lng], ...] for Leaflet polyline
