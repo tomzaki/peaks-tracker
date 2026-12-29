@@ -179,6 +179,24 @@ export default {
       return new Response(object.body, { headers });
     }
 
+    // PUT /api/hikers/:id — rename a hiker
+    if (request.method === 'PUT' && pathname.startsWith('/api/hikers/')) {
+      const id = pathname.split('/')[3];
+      const { firstname, lastname } = await request.json();
+      await env.DB.prepare(
+        'UPDATE hikers SET firstname = ?, lastname = ? WHERE id = ?'
+      ).bind(firstname.trim(), (lastname || '').trim(), id).run();
+      return Response.json({ id, firstname: firstname.trim(), lastname: (lastname || '').trim() });
+    }
+
+    // DELETE /api/hikers/:id — delete a hiker and unlink from hikes
+    if (request.method === 'DELETE' && pathname.startsWith('/api/hikers/')) {
+      const id = pathname.split('/')[3];
+      await env.DB.prepare('DELETE FROM hike_hikers WHERE hiker_id = ?').bind(id).run();
+      await env.DB.prepare('DELETE FROM hikers WHERE id = ?').bind(id).run();
+      return Response.json({ deleted: true });
+    }
+
     // Fallback to static assets
     return env.ASSETS.fetch(request);
   }

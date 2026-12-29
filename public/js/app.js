@@ -35,6 +35,8 @@ function getDefaultHikerIds() {
     .map(h => h.id);
 }
 
+
+
 function computePeakStats() {
   const stats = {};
   PEAKS.forEach(p => {
@@ -222,7 +224,9 @@ function renderHikesList() {
   const sorted = [...hikes].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const container = document.getElementById('hikes-list');
 
+  const hikerFilterId = document.getElementById('hike-hiker-filter')?.value || '';
   const filtered = sorted.filter(h => {
+    if (hikerFilterId && !(h.hikers || []).some(hk => hk.id === hikerFilterId)) return false;
     if (!q) return true;
     const peakNames = (h.peaks || []).map(hp => getPeakById(hp.peak_id)?.name || '').join(' ');
     const hikerNames = (h.hikers || []).map(hk => `${hk.firstname} ${hk.lastname || ''}`).join(' ');
@@ -276,6 +280,19 @@ function renderHikesList() {
         </div>`
       : '';
 
+    const gpxButtons = (h.gpx_r2_key || h.simplified_geojson)
+      ? `<div class="flex flex-wrap gap-2 mt-3">
+          ${h.simplified_geojson ? `
+            <button type="button" onclick="zoomToHikeRoute('${h.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold hover:bg-sky-100 transition">
+              <i data-lucide="map" class="w-3.5 h-3.5"></i> View Route on Map
+            </button>` : ''}
+          ${h.gpx_r2_key ? `
+            <a href="/api/media/${encodeURIComponent(h.gpx_r2_key)}" download class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-100 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download GPX
+            </a>` : ''}
+        </div>`
+      : '';
+
     return `
       <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -304,6 +321,7 @@ function renderHikesList() {
           ${peakChips || '<span class="text-xs italic text-slate-400">No specific 3500 peaks linked (training / scenic hike)</span>'}
         </div>
         ${h.notes ? `<p class="text-sm text-slate-600 mt-3 leading-relaxed">${h.notes}</p>` : ''}
+        ${gpxButtons}
         ${photosHtml}
       </article>`;
   }).join('');
@@ -318,7 +336,24 @@ function renderHikerChips() {
     container.innerHTML = `<span class="text-xs text-slate-400 italic">No hikers in database yet. Add one above.</span>`;
     return;
   }
-  container.innerHTML = HIKERS.map(h => {
+
+  const priority = ['tom', 'jamie'];
+  const sorted = [...HIKERS].sort((a, b) => {
+    const aFirst = (a.firstname || '').trim().toLowerCase();
+    const bFirst = (b.firstname || '').trim().toLowerCase();
+    const aIdx = priority.indexOf(aFirst);
+    const bIdx = priority.indexOf(bFirst);
+
+    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+    if (aIdx !== -1) return -1;
+    if (bIdx !== -1) return 1;
+
+    const firstCmp = aFirst.localeCompare(bFirst);
+    if (firstCmp !== 0) return firstCmp;
+    return (a.lastname || '').trim().toLowerCase().localeCompare((b.lastname || '').trim().toLowerCase());
+  });
+
+  container.innerHTML = sorted.map(h => {
     const active = selectedHikerIds.has(h.id);
     const label = `${h.firstname}${h.lastname ? ' ' + h.lastname : ''}`;
     return `<button type="button" onclick="toggleHikerSelection('${h.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
@@ -762,10 +797,82 @@ function showToast(msg) {
 
 function refreshAll() {
   updateHeaderStats();
+  populateHikerFilter();
   renderPeaksTable();
   renderHikesList();
   if (map) renderMapData();
 }
+
+function computeHikerSummitCounts() {
+  const counts = {};
+  hikes.forEach(h => {
+    const reachedPeaks = (h.peaks || []).filter(p => p.status === 'reached').length;
+    (h.hikers || []).forEach(hk => {
+      counts[hk.id] = (counts[hk.id] || 0) + reachedPeaks;
+    });
+  });
+  return counts;
+}
+
+function populateHikerFilter() {
+  const sel = document.getElementById('hike-hiker-filter');
+  if (!sel) return;
+  const current = sel.value;
+  const counts = computeHikerSummitCounts();
+  sel.innerHTML = `<option value="">All Hikers</option>` + HIKERS.map(h => {
+    const label = `${h.firstname}${h.lastname ? ' ' + h.lastname : ''}`;
+    return `<option value="${h.id}">${label} (${counts[h.id] || 0} summits)</option>`;
+  }).join('');
+  sel.value = current;
+}
+
+window.openHikersModal = function() {
+  const list = document.getElementById('hikers-manage-list');
+  const counts = computeHikerSummitCounts();
+  list.innerHTML = HIKERS.map(h => {
+    const full = `${h.firstname}${h.lastname ? ' ' + h.lastname : ''}`;
+    return `
+      <div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200">
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-semibold text-slate-800 truncate">${full}</div>
+          <div class="text-xs text-slate-500">${counts[h.id] || 0} summits reached</div>
+        </div>
+        <button type="button" onclick="renameHiker('${h.id}')" class="px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50">Edit</button>
+        <button type="button" onclick="removeHiker('${h.id}')" class="px-2 py-1 text-xs font-semibold rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50">Delete</button>
+      </div>`;
+  }).join('');
+  document.getElementById('hikers-modal').classList.remove('hidden');
+};
+
+window.closeHikersModal = function() {
+  document.getElementById('hikers-modal').classList.add('hidden');
+};
+
+window.renameHiker = async function(id) {
+  const h = HIKERS.find(x => x.id === id);
+  if (!h) return;
+  const input = prompt('Update hiker name:', `${h.firstname}${h.lastname ? ' ' + h.lastname : ''}`);
+  if (!input || !input.trim()) return;
+  const parts = input.trim().split(/\s+/);
+  const firstname = parts[0];
+  const lastname = parts.slice(1).join(' ');
+  const updated = await window.PeaksAPI.updateHiker(id, firstname, lastname);
+  Object.assign(h, updated);
+  hikes = await window.PeaksAPI.loadHikes();
+  refreshAll();
+  openHikersModal();
+};
+
+window.removeHiker = async function(id) {
+  const h = HIKERS.find(x => x.id === id);
+  if (!h || !confirm(`Remove ${h.firstname} from all hikes?`)) return;
+  await window.PeaksAPI.deleteHiker(id);
+  HIKERS = HIKERS.filter(x => x.id !== id);
+  selectedHikerIds.delete(id);
+  hikes = await window.PeaksAPI.loadHikes();
+  refreshAll();
+  openHikersModal();
+};
 
 window.addEventListener('DOMContentLoaded', async () => {
   setPeakStatusFilter('all');

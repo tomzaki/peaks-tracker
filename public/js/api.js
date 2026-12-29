@@ -27,6 +27,22 @@ window.PeaksAPI = {
     if (!res.ok) throw new Error(`POST /api/hikers failed (${res.status})`);
     return await res.json();
   },
+  
+  async updateHiker(id, firstname, lastname) {
+    const res = await fetch(`/api/hikers/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ firstname, lastname })
+    });
+    if (!res.ok) throw new Error('Failed to update hiker');
+    return res.json();
+  },
+  
+  async deleteHiker(id) {
+    const res = await fetch(`/api/hikers/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('Failed to delete hiker');
+    return res.json();
+  },
 
   async createHike(payload) {
     const res = await fetch('/api/hikes', {

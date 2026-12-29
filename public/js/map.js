@@ -160,6 +160,35 @@ function resetMapSelection() {
   if (map) map.setView([42.12, -74.34], 10);
 }
 
+window.zoomToHikeRoute = function(hikeId) {
+  const hike = hikes.find(h => h.id === hikeId);
+  if (!hike || !hike.simplified_geojson) return;
+
+  // Switch to the Map tab
+  switchTab('map');
+
+  // Give Leaflet a moment to unhide & resize before fitting bounds
+  setTimeout(() => {
+    try {
+      const geojson = typeof hike.simplified_geojson === 'string'
+        ? JSON.parse(hike.simplified_geojson)
+        : hike.simplified_geojson;
+      const layer = L.geoJSON(geojson);
+      const bounds = layer.getBounds();
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
+      }
+      // Highlight the route temporarily
+      const highlight = L.geoJSON(geojson, {
+        style: { color: '#0ea5e9', weight: 6, opacity: 0.9 }
+      }).addTo(map);
+      setTimeout(() => map.removeLayer(highlight), 3500);
+    } catch (e) {
+      console.error('Could not zoom to route:', e);
+    }
+  }, 150);
+};
+
 function openMapPanel(peakId) {
   const p = getPeakById(peakId);
   if (!p) return;
@@ -190,22 +219,41 @@ function openMapPanel(peakId) {
 
   document.getElementById('mp-log-btn').onclick = () => openHikeModalForPeak(p.id, false);
 
-  const listEl = document.getElementById('mp-hikes');
-  if (!stats.hikes.length) {
-    listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-2">No hikes or attempts logged for this peak yet.</p>`;
+  const listEl = document.getElementById('mp-hikes-list');
+  if (!linkedHikes.length) {
+    listEl.innerHTML = `<div class="text-xs text-slate-400 italic">No hikes logged for this peak yet.</div>`;
   } else {
-    listEl.innerHTML = stats.hikes.map(({ hike: h, status, reason }) => `
-      <div class="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1.5">
-        <div class="flex items-start justify-between gap-2">
-          <div class="font-bold text-slate-800">${h.title}</div>
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${status === 'reached' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-            ${status === 'reached' ? 'Reached' : 'Attempted'}
-          </span>
-        </div>
-        <div class="text-slate-500">${h.date}${reason ? ` · Reason: ${reason}` : ''}</div>
-        ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-orange-600 font-semibold hover:underline"><i data-lucide="external-link" class="w-3 h-3"></i> View on Strava</a>` : ''}
-      </div>
-    `).join('');
+    listEl.innerHTML = linkedHikes.map(h => {
+      const hikerNames = (h.hikers || []).map(hk => hk.firstname).join(', ');
+      const metrics = [
+        h.distance_mi ? `${Number(h.distance_mi)} mi` : null,
+        h.elevation_gain_ft ? `${Number(h.elevation_gain_ft).toLocaleString()} ft` : null
+      ].filter(Boolean).join(' • ');
+
+      const thumbs = (h.photos && h.photos.length)
+        ? `<div class="flex flex-wrap gap-1.5 mt-2">
+            ${h.photos.map(ph => {
+              const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+              return `<img src="${url}" loading="lazy" onclick="openLightbox('${url}')" alt="${h.title}" class="w-12 h-12 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90" />`;
+            }).join('')}
+          </div>`
+        : '';
+
+      return `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-sm font-bold text-forest-800">${h.title}</div>
+            <span class="text-[11px] font-semibold text-slate-500 shrink-0">${h.date}</span>
+          </div>
+          ${metrics ? `<div class="text-xs text-slate-600 font-medium">${metrics}</div>` : ''}
+          ${hikerNames ? `<div class="text-xs text-slate-500">Hikers: ${hikerNames}</div>` : ''}
+          ${thumbs}
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" class="text-[11px] font-semibold text-orange-600 hover:underline">Strava ↗</a>` : ''}
+            ${h.gpx_r2_key ? `<a href="/api/media/${encodeURIComponent(h.gpx_r2_key)}" download class="text-[11px] font-semibold text-sky-700 hover:underline">Download GPX</a>` : ''}
+          </div>
+        </div>`;
+    }).join('');
   }
 
   document.getElementById('map-panel').classList.remove('hidden');
