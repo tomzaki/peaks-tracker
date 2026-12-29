@@ -4,6 +4,14 @@ export default {
     const { pathname } = url;
 
     try {
+      // GET /api/peaks — list all peaks from D1
+      if (pathname === "/api/peaks" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT * FROM peaks ORDER BY elevation DESC"
+        ).all();
+        return Response.json(results);
+      }
+
       // GET /api/hikes — fetch all hikes with linked peaks, hikers, and photos
       if (pathname === "/api/hikes" && request.method === "GET") {
         const [hikesRes, hikePeaksRes, hikeHikersRes, photosRes] = await Promise.all([

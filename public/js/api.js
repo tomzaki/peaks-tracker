@@ -1,5 +1,11 @@
 // API wrappers for Cloudflare Worker endpoints (D1 + R2)
 window.PeaksAPI = {
+  async loadPeaks() {
+    const res = await fetch("/api/peaks");
+    if (!res.ok) throw new Error(`GET /api/peaks failed (${res.status})`);
+    return await res.json();
+  },
+
   async loadHikes() {
     const res = await fetch("/api/hikes");
     if (!res.ok) throw new Error(`GET /api/hikes failed (${res.status})`);

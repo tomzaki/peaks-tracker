@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Peaks Tracker — Catskill 3500s</title>
+  <title>Catskill 3500 Tracker</title>
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -13,47 +13,106 @@
 </head>
 <body>
   <header class="app-header">
-    <div>
-      <h1>Catskill 3500 Tracker</h1>
-      <p class="subtitle" id="progress-summary">Loading peaks and hikes...</p>
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">⛰</div>
+          <div>
+            <h1>Catskill 3500 Tracker</h1>
+            <p class="subtitle">Personal Summit &amp; Route Log</p>
+          </div>
+          <div class="header-pills">
+            <span class="hpill"><span class="dot green"></span> <span id="hpill-summer">Peaks: 0 / 35</span></span>
+            <span class="hpill"><span class="dot blue"></span> <span id="hpill-winter">Winter: 0 / 35 <span class="hpill-muted">(Req 4: 0/4)</span></span></span>
+            <span class="hpill"><span class="dot amber"></span> <span id="hpill-hikes">Hikes: 0</span></span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <label class="btn ghost-light" for="csv-import-input">Import CSV</label>
+          <input type="file" id="csv-import-input" accept=".csv" hidden />
+          <button id="open-log-modal" class="btn emerald">+ Log Hike / Attempt</button>
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist">
+        <button class="tab-btn active" data-view="peaks">Peaks List</button>
+        <button class="tab-btn" data-view="hikes">Hikes &amp; Attempts</button>
+        <button class="tab-btn" data-view="map">Interactive Map</button>
+      </nav>
     </div>
-    <nav class="tab-nav" role="tablist">
-      <button class="tab-btn active" data-view="peaks">Peaks</button>
-      <button class="tab-btn" data-view="hikes">Hikes &amp; Attempts</button>
-      <button class="tab-btn" data-view="map">Map</button>
-    </nav>
-    <button id="open-log-modal" class="btn primary">+ Log Hike</button>
   </header>
 
   <main>
     <!-- VIEW 1: PEAKS LIST -->
     <section id="view-peaks" class="view active">
-      <div class="toolbar">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label">ALL-SEASON PEAKS</span>
+            <span class="stat-icon sun">☀</span>
+          </div>
+          <div class="stat-value"><span id="stat-summer-pct">0%</span> <span class="stat-sub" id="stat-summer-sub">0 / 35 Summer</span></div>
+          <div class="progress-track"><div class="progress-fill green" id="bar-summer" style="width:0%"></div></div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label">WINTER ROUND</span>
+            <span class="stat-icon snow">❄</span>
+          </div>
+          <div class="stat-value"><span id="stat-winter-pct">0%</span> <span class="stat-sub" id="stat-winter-sub">0 / 35 Winter</span></div>
+          <div class="progress-track"><div class="progress-fill blue" id="bar-winter" style="width:0%"></div></div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label">REQUIRED WINTER 4</span>
+            <span class="stat-icon medal">🏅</span>
+          </div>
+          <div class="stat-value"><span id="stat-w4-val">0 / 4</span> <span class="stat-sub">Slide, Blackhead, Balsam, Panther</span></div>
+          <div class="progress-track"><div class="progress-fill amber" id="bar-w4" style="width:0%"></div></div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label">COMBINED ENTRIES</span>
+            <span class="stat-icon layers">▤</span>
+          </div>
+          <div class="stat-value"><span id="stat-combined-val">0 / 70</span> <span class="stat-sub">Summer + Winter list</span></div>
+          <div class="progress-track"><div class="progress-fill forest" id="bar-combined" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
         <input
           type="search"
           id="peak-search"
-          placeholder="Filter peaks by name..."
+          class="search-input"
+          placeholder="Search peak name, range, or trailhead..."
         />
-        <select id="peak-season-filter">
-          <option value="all">All Seasons (Summer &amp; Winter)</option>
-          <option value="summer">Summer Only</option>
-          <option value="winter">Winter Only</option>
-        </select>
-        <select id="peak-status-filter">
-          <option value="all">All Statuses</option>
-          <option value="completed">Completed</option>
-          <option value="remaining">Remaining</option>
-          <option value="winter4">Required Winter 4</option>
-        </select>
+        <div class="seg-group" id="status-seg">
+          <button class="seg-btn active" data-status="all">All</button>
+          <button class="seg-btn" data-status="completed">Completed</button>
+          <button class="seg-btn" data-status="remaining">Remaining</button>
+          <button class="seg-btn" data-status="winter4">Req. Winter 4</button>
+        </div>
+        <div class="seg-group" id="season-seg">
+          <button class="seg-btn active" data-season="all">Both (70)</button>
+          <button class="seg-btn" data-season="summer">Summer (35)</button>
+          <button class="seg-btn" data-season="winter">Winter (35)</button>
+        </div>
       </div>
+
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Peak</th>
-              <th>Elevation</th>
               <th>Season</th>
+              <th>Elevation</th>
+              <th>Range / Area</th>
               <th>Status</th>
+              <th>Date Completed</th>
               <th>Attempts</th>
               <th>Actions</th>
             </tr>
@@ -75,8 +134,7 @@
         <aside id="map-sidebar" class="map-sidebar">
           <h2 id="sidebar-title">Select a Peak</h2>
           <p id="sidebar-meta" class="muted">
-            Hover or click any marker on the map to highlight its associated
-            hike routes.
+            Hover or click any marker on the map to highlight its associated hike routes.
           </p>
           <div id="sidebar-content"></div>
         </aside>
@@ -134,16 +192,13 @@
 
         <div class="modal-actions">
           <button type="button" id="cancel-log-modal" class="btn">Cancel</button>
-          <button type="submit" id="submit-hike-btn" class="btn primary">Save Hike</button>
+          <button type="submit" id="submit-hike-btn" class="btn emerald">Save Hike</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    crossorigin=""
-  ></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="./js/api.js" defer></script>
   <script src="./js/map.js" defer></script>
   <script src="./js/app.js" defer></script>
