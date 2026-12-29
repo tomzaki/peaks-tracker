@@ -1,0 +1,14 @@
+name = "peaks-tracker"
+compatibility_date = "2026-12-01"
+
+[[assets]]
+directory = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "peaks-db"
+database_id = "c28fde41-4c41-4fa0-900a-07fa82ed4459"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "peaks-media"

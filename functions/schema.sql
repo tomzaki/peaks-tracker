@@ -18,6 +18,20 @@ CREATE TABLE IF NOT EXISTS hikes (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS hikers (
+  id TEXT PRIMARY KEY,             -- UUID generated on insert
+  firstname TEXT NOT NULL,
+  lastname TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS hike_hikers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  hike_id TEXT NOT NULL,
+  hiker_id TEXT NOT NULL,
+  FOREIGN KEY (hike_id) REFERENCES hikes(id) ON DELETE CASCADE,
+  FOREIGN KEY (hiker_id) REFERENCES hikers(id)
+);
+
 CREATE TABLE IF NOT EXISTS hike_peaks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   hike_id TEXT NOT NULL,
