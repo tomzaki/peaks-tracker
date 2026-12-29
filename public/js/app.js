@@ -578,7 +578,7 @@ async function saveHike(event) {
       simplified_geojson: tempRoute,
       hiker_ids: Array.from(selectedHikerIds),
       peaks,
-      photos
+      uploadedPhotos
     };
 
     if (existingId) {
