@@ -25,6 +25,25 @@ function isWinterDate(dateStr) {
   return false;
 }
 
+function getDisplaySeason(dateStr) {
+  if (!dateStr) return 'summer';
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return 'summer';
+  const m = parseInt(parts[1], 10);
+  const d = parseInt(parts[2], 10);
+
+  if (m === 1 || m === 2 || (m === 12 && d >= 21) || (m === 3 && d <= 21)) {
+    return 'winter';
+  }
+  if (m === 4 || m === 5 || (m === 3 && d >= 22) || (m === 6 && d <= 20)) {
+    return 'spring';
+  }
+  if (m === 7 || m === 8 || (m === 6 && d >= 21) || (m === 9 && d <= 20)) {
+    return 'summer';
+  }
+  return 'fall'; // Sep 21 – Dec 20
+}
+
 function getPeakById(id) {
   return PEAKS.find(p => Number(p.id) === Number(id));
 }
@@ -245,7 +264,14 @@ function renderHikesList() {
   }
 
   container.innerHTML = filtered.map(h => {
-    const winter = isWinterDate(h.date);
+    
+    const season = getDisplaySeason(h.date);
+    const seasonStyles = {
+      winter: 'bg-sky-100 text-sky-700',
+      spring: 'bg-emerald-100 text-emerald-700',
+      summer: 'bg-amber-100 text-amber-700',
+      fall:   'bg-orange-100 text-orange-700'
+    };
 
     const statsParts = [];
     if (h.distance_mi) statsParts.push(`<span class="inline-flex items-center gap-1"><i data-lucide="ruler" class="w-3.5 h-3.5 text-slate-400"></i> ${Number(h.distance_mi)} mi</span>`);
@@ -299,8 +325,8 @@ function renderHikesList() {
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs font-bold text-slate-500 font-mono">${h.date || 'No date'}</span>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${winter ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'}">
-                ${winter ? 'Winter' : 'Summer'}
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${seasonStyles[season]}">
+                ${season}
               </span>
               ${h.simplified_geojson ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-forest-100 text-forest-800"><i data-lucide="route" class="w-3 h-3"></i> GPX Route</span>` : ''}
             </div>
