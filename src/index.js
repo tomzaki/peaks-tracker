@@ -14,7 +14,7 @@ export default {
     // GET /api/hikers
     if (request.method === 'GET' && pathname === '/api/hikers') {
       const { results } = await env.DB.prepare(
-        `SELECT id, firstname, lastname FROM hikers ORDER BY firstname ASC`
+        `SELECT id, firstname, lastname FROM hikers ORDER BY rowid ASC`
       ).all();
       return Response.json(results);
     }
@@ -159,7 +159,7 @@ export default {
       const file = formData.get('file');
       if (!file) return Response.json({ error: 'No file provided' }, { status: 400 });
       const key = `${crypto.randomUUID()}-${file.name}`;
-      await env.MEDIA.put(key, file.stream(), {
+      await env.MEDIA_BUCKET.put(key, file.stream(), {
         httpMetadata: { contentType: file.type }
       });
       return Response.json({ key });
