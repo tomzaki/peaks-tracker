@@ -1,6 +1,9 @@
 // Application state (hydrated from Cloudflare D1)
 let PEAKS = [];
 let hikes = [];
+let HIKERS = [];
+let selectedHikerIds = new Set();
+
 let currentTab = 'peaks';
 let peakStatusFilter = 'all';
 let seasonFilter = 'all';
@@ -24,6 +27,12 @@ function isWinterDate(dateStr) {
 
 function getPeakById(id) {
   return PEAKS.find(p => Number(p.id) === Number(id));
+}
+
+function getDefaultHikerIds() {
+  return HIKERS
+    .filter(h => ['tom', 'thomas', 'jamie'].includes((h.firstname || '').toLowerCase()))
+    .map(h => h.id);
 }
 
 function computePeakStats() {
@@ -212,7 +221,8 @@ function renderHikesList() {
   const filtered = sorted.filter(h => {
     if (!q) return true;
     const peakNames = (h.peaks || []).map(hp => getPeakById(hp.peak_id)?.name || '').join(' ');
-    return `${h.title} ${h.notes || ''} ${peakNames} ${h.date}`.toLowerCase().includes(q);
+    const hikerNames = (h.hikers || []).map(hk => `${hk.firstname} ${hk.lastname || ''}`).join(' ');
+    return `${h.title} ${h.notes || ''} ${peakNames} ${hikerNames} ${h.date}`.toLowerCase().includes(q);
   });
 
   if (!filtered.length) {
@@ -228,6 +238,18 @@ function renderHikesList() {
 
   container.innerHTML = filtered.map(h => {
     const winter = isWinterDate(h.date);
+
+    const statsParts = [];
+    if (h.distance_mi) statsParts.push(`<span class="inline-flex items-center gap-1"><i data-lucide="ruler" class="w-3.5 h-3.5 text-slate-400"></i> ${Number(h.distance_mi)} mi</span>`);
+    if (h.elevation_gain_ft) statsParts.push(`<span class="inline-flex items-center gap-1"><i data-lucide="trending-up" class="w-3.5 h-3.5 text-slate-400"></i> ${Number(h.elevation_gain_ft).toLocaleString()} ft gain</span>`);
+    if (h.hikers && h.hikers.length) {
+      const names = h.hikers.map(hk => hk.firstname).join(', ');
+      statsParts.push(`<span class="inline-flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i> ${names}</span>`);
+    }
+    const statsRow = statsParts.length
+      ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-500 mt-1.5">${statsParts.join('')}</div>`
+      : '';
+
     const peakChips = (h.peaks || []).map(hp => {
       const p = getPeakById(hp.peak_id);
       if (!p) return '';
@@ -253,9 +275,13 @@ function renderHikesList() {
               ${h.simplified_geojson ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-forest-100 text-forest-800"><i data-lucide="route" class="w-3 h-3"></i> GPX Route</span>` : ''}
             </div>
             <h3 class="text-lg font-extrabold text-forest-800 mt-1">${h.title}</h3>
+            ${statsRow}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold flex items-center gap-1 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Strava</a>` : ''}
+            <button onclick="openEditHikeModal('${h.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-forest-800 transition" title="Edit">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
             <button onclick="deleteHike('${h.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition" title="Delete">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
@@ -271,10 +297,53 @@ function renderHikesList() {
   lucide.createIcons();
 }
 
+function renderHikerChips() {
+  const container = document.getElementById('hf-hikers-container');
+  if (!container) return;
+  if (!HIKERS.length) {
+    container.innerHTML = `<span class="text-xs text-slate-400 italic">No hikers in database yet. Add one above.</span>`;
+    return;
+  }
+  container.innerHTML = HIKERS.map(h => {
+    const active = selectedHikerIds.has(h.id);
+    const label = `${h.firstname}${h.lastname ? ' ' + h.lastname : ''}`;
+    return `<button type="button" onclick="toggleHikerSelection('${h.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+      active
+        ? 'bg-forest-800 text-white border-forest-800'
+        : 'bg-white text-slate-600 border-slate-200 hover:border-forest-600'
+    }">${active ? '✓ ' : ''}${label}</button>`;
+  }).join('');
+}
+
+function toggleHikerSelection(id) {
+  if (selectedHikerIds.has(id)) selectedHikerIds.delete(id);
+  else selectedHikerIds.add(id);
+  renderHikerChips();
+}
+
+async function quickAddHiker() {
+  const input = document.getElementById('hf-new-hiker');
+  const raw = input.value.trim();
+  if (!raw) return;
+  const parts = raw.split(/\s+/);
+  const firstname = parts[0];
+  const lastname = parts.slice(1).join(' ');
+  try {
+    const created = await window.PeaksAPI.createHiker(firstname, lastname);
+    HIKERS.push(created);
+    selectedHikerIds.add(created.id);
+    input.value = '';
+    renderHikerChips();
+  } catch (err) {
+    showToast(`Error: ${err.message}`);
+  }
+}
+
 function openHikeModal() {
   tempGpxFile = null;
   tempRoute = null;
   tempPhotoFiles = [];
+  selectedHikerIds = new Set(getDefaultHikerIds());
   document.getElementById('hf-peaks-container').innerHTML = '';
   document.getElementById('hf-photo-previews').innerHTML = '';
   document.getElementById('hf-gpx-status').textContent = 'No GPX loaded yet.';
@@ -284,7 +353,31 @@ function openHikeModal() {
   document.getElementById('hf-id').value = '';
   document.getElementById('hike-form').reset();
   document.getElementById('hf-date').value = new Date().toISOString().split('T')[0];
+  renderHikerChips();
   document.getElementById('hike-modal').classList.remove('hidden');
+  lucide.createIcons();
+}
+
+function openEditHikeModal(id) {
+  const h = hikes.find(x => String(x.id) === String(id));
+  if (!h) return;
+  openHikeModal();
+  document.getElementById('hike-modal-title').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-emerald-300"></i> Edit Hike`;
+  document.getElementById('hf-id').value = h.id;
+  document.getElementById('hf-title').value = h.title || '';
+  document.getElementById('hf-date').value = h.date || '';
+  document.getElementById('hf-distance').value = h.distance_mi ?? '';
+  document.getElementById('hf-gain').value = h.elevation_gain_ft ?? '';
+  document.getElementById('hf-strava').value = h.strava_url || '';
+  document.getElementById('hf-notes').value = h.notes || '';
+  document.getElementById('hf-gpx-status').textContent = h.simplified_geojson
+    ? 'Existing GPX route attached (upload a new .gpx to replace).'
+    : 'No GPX loaded yet.';
+
+  selectedHikerIds = new Set((h.hikers || []).map(hk => hk.id));
+  renderHikerChips();
+
+  (h.peaks || []).forEach(hp => addPeakRow(hp.peak_id, hp.status, hp.reason || ''));
   lucide.createIcons();
 }
 
@@ -359,6 +452,7 @@ async function saveHike(event) {
   submitBtn.textContent = 'Saving...';
 
   try {
+    const existingId = document.getElementById('hf-id').value;
     const date = document.getElementById('hf-date').value;
     const season = isWinterDate(date) ? 'winter' : 'summer';
 
@@ -380,21 +474,33 @@ async function saveHike(event) {
       reason: r.querySelector('.pr-status').value === 'attempted' ? (r.querySelector('.pr-reason').value || null) : null
     }));
 
-    await window.PeaksAPI.createHike({
+    const distVal = document.getElementById('hf-distance').value;
+    const gainVal = document.getElementById('hf-gain').value;
+    const payload = {
       title: document.getElementById('hf-title').value.trim(),
       date,
+      distance_mi: distVal !== '' ? parseFloat(distVal) : null,
+      elevation_gain_ft: gainVal !== '' ? parseInt(gainVal, 10) : null,
       strava_url: document.getElementById('hf-strava').value.trim() || null,
       notes: document.getElementById('hf-notes').value.trim() || null,
       gpx_r2_key,
       simplified_geojson: tempRoute,
+      hiker_ids: Array.from(selectedHikerIds),
       peaks,
       photos
-    });
+    };
+
+    if (existingId) {
+      await window.PeaksAPI.updateHike(existingId, payload);
+      showToast('Hike updated!');
+    } else {
+      await window.PeaksAPI.createHike(payload);
+      showToast('Hike saved to Cloudflare!');
+    }
 
     hikes = await window.PeaksAPI.loadHikes();
     closeHikeModal();
     refreshAll();
-    showToast('Hike saved to Cloudflare!');
   } catch (err) {
     showToast(`Error: ${err.message}`);
   } finally {
@@ -438,16 +544,19 @@ async function importCsvFile(event) {
   let added = 0;
 
   for (let i = 1; i < lines.length; i++) {
-    const [date, title, peakName, status, reason, , , stravaUrl, notes] = lines[i].split(',').map(c => c.trim());
+    const [date, title, peakName, status, reason, dist, gain, stravaUrl, notes] = lines[i].split(',').map(c => c.trim());
     if (!date || !title) continue;
     const match = PEAKS.find(p => p.name.toLowerCase() === (peakName || '').toLowerCase());
     await window.PeaksAPI.createHike({
       title,
       date,
+      distance_mi: dist ? parseFloat(dist) : null,
+      elevation_gain_ft: gain ? parseInt(gain, 10) : null,
       strava_url: stravaUrl || null,
       notes: notes || null,
       gpx_r2_key: null,
       simplified_geojson: null,
+      hiker_ids: getDefaultHikerIds(),
       peaks: match ? [{
         peak_id: match.id,
         season: isWinterDate(date) ? 'winter' : 'summer',
@@ -495,9 +604,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   setSeasonFilter('all');
   switchTab('peaks');
   try {
-    [PEAKS, hikes] = await Promise.all([
+    [PEAKS, hikes, HIKERS] = await Promise.all([
       window.PeaksAPI.loadPeaks(),
-      window.PeaksAPI.loadHikes()
+      window.PeaksAPI.loadHikes(),
+      window.PeaksAPI.loadHikers()
     ]);
   } catch (err) {
     console.error(err);

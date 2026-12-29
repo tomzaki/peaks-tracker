@@ -12,6 +12,22 @@ window.PeaksAPI = {
     return await res.json();
   },
 
+  async loadHikers() {
+    const res = await fetch('/api/hikers');
+    if (!res.ok) throw new Error(`GET /api/hikers failed (${res.status})`);
+    return await res.json();
+  },
+
+  async createHiker(firstname, lastname = '') {
+    const res = await fetch('/api/hikers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ firstname, lastname })
+    });
+    if (!res.ok) throw new Error(`POST /api/hikers failed (${res.status})`);
+    return await res.json();
+  },
+
   async createHike(payload) {
     const res = await fetch('/api/hikes', {
       method: 'POST',
@@ -19,6 +35,16 @@ window.PeaksAPI = {
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error(`POST /api/hikes failed (${res.status})`);
+    return await res.json();
+  },
+
+  async updateHike(id, payload) {
+    const res = await fetch(`/api/hikes/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error(`PUT /api/hikes/${id} failed (${res.status})`);
     return await res.json();
   },
 
