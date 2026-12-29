@@ -1,7 +1,7 @@
 name = "peaks-tracker"
 compatibility_date = "2026-12-01"
 
-[[assets]]
+[assets]
 directory = "./public"
 
 [[d1_databases]]
