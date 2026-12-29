@@ -62,6 +62,7 @@ function computePeakStats() {
     stats[p.id] = {
       summerDone: false, summerDate: null, summerAttempts: 0,
       winterDone: false, winterDate: null, winterAttempts: 0,
+      totalReached: 0, winterReached: 0,
       totalAttempts: 0, hikes: []
     };
   });
@@ -74,6 +75,11 @@ function computePeakStats() {
       const winter = hp.season ? hp.season === 'winter' : isWinterDate(h.date);
       s.totalAttempts++;
       s.hikes.push({ hike: h, status: hp.status, reason: hp.reason });
+
+      if (hp.status === 'reached') {
+        s.totalReached++;
+        if (winter) s.winterReached++;
+      }
 
       if (winter) {
         s.winterAttempts++;
@@ -113,40 +119,56 @@ function switchTab(tab) {
 function updateHeaderStats() {
   const stats = computePeakStats();
   const activePeaks = PEAKS.filter(p => p.is_accessible !== 0);
-  const totalPeaks = activePeaks.length;
-  let summerCount = 0, winterCount = 0, req4Count = 0, overallAny = 0;
+  const totalPeaks = activePeaks.length; // 33
+
+  let baseDone = 0;         // Any accessible peak climbed >= 1 time in any season (out of 33)
+  let winterCount = 0;      // Any accessible peak climbed >= 1 time in winter (out of 33)
+  let req4WinterDone = 0;   // Req 4 peaks climbed >= 1 time in winter (out of 4)
+  let req4Count = 0;        // Req 4 peaks fully complete: >= 2 climbs total & >= 1 in winter (out of 4)
 
   activePeaks.forEach(p => {
     const s = stats[p.id];
-    if (s.summerDone) summerCount++;
-    if (s.winterDone) winterCount++;
-    if (s.summerDone || s.winterDone) overallAny++;
-    if (p.is_winter_four && s.winterDone) req4Count++;
+    if (s.totalReached >= 1) baseDone++;
+    if (s.winterReached >= 1) winterCount++;
+
+    if (p.is_winter_four) {
+      if (s.winterReached >= 1) req4WinterDone++;
+      if (s.totalReached >= 2 && s.winterReached >= 1) req4Count++;
+    }
   });
 
-  document.getElementById('stat-overall').textContent = `${overallAny} / ${totalPeaks}`;
+  const patchTotal = totalPeaks + 4; // 33 + 4 = 37
+  const patchDone = baseDone + req4WinterDone;
+
+  // Header pills
+  document.getElementById('stat-overall').textContent = `${baseDone} / ${totalPeaks}`;
   document.getElementById('stat-winter').textContent = `${winterCount} / ${totalPeaks}`;
   document.getElementById('stat-req-winter').textContent = `(Req 4: ${req4Count}/4)`;
   document.getElementById('stat-hikes').textContent = hikes.length;
 
-  const sPct = totalPeaks ? Math.round((summerCount / totalPeaks) * 100) : 0;
+  // Dashboard cards
+  const patchPct = patchTotal ? Math.round((patchDone / patchTotal) * 100) : 0;
   const wPct = totalPeaks ? Math.round((winterCount / totalPeaks) * 100) : 0;
   const rPct = Math.round((req4Count / 4) * 100);
-  const totalDone = summerCount + winterCount;
-  const tPct = totalPeaks ? Math.round((totalDone / (totalPeaks * 2)) * 100) : 0;
+  const totalEntriesDone = baseDone + winterCount;
+  const tPct = totalPeaks ? Math.round((totalEntriesDone / (totalPeaks * 2)) * 100) : 0;
 
-  document.getElementById('card-summer-pct').textContent = `${sPct}%`;
-  document.getElementById('card-summer-count').textContent = `${summerCount} / ${totalPeaks} Summer`;
-  document.getElementById('bar-summer').style.width = `${sPct}%`;
+  // Card 1: Standard Patch (All-Season Peaks)
+  document.getElementById('card-summer-pct').textContent = `${patchPct}%`;
+  document.getElementById('card-summer-count').textContent = `${patchDone} / ${patchTotal} Patch Climbs`;
+  document.getElementById('bar-summer').style.width = `${patchPct}%`;
 
+  // Card 2: Winter Round
   document.getElementById('card-winter-pct').textContent = `${wPct}%`;
   document.getElementById('card-winter-count').textContent = `${winterCount} / ${totalPeaks} Winter`;
   document.getElementById('bar-winter').style.width = `${wPct}%`;
 
+  // Card 3: Required Winter 4 (now requires 2 climbs total incl. 1 winter)
   document.getElementById('card-req4-count').textContent = `${req4Count} / 4`;
   document.getElementById('bar-req4').style.width = `${rPct}%`;
 
-  document.getElementById('card-entries-done').textContent = `${totalDone} / ${totalPeaks * 2}`;
+  // Card 4: Combined Entries
+  document.getElementById('card-entries-done').textContent = `${totalEntriesDone} / ${totalPeaks * 2}`;
   document.getElementById('bar-total').style.width = `${tPct}%`;
 }
 
