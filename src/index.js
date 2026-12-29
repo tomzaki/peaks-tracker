@@ -109,7 +109,7 @@ export default {
             VALUES (?, ?, ?, ?, ?, ?)`
         ).bind(
             ph.id || crypto.randomUUID(),
-            hikeId,
+            id,
             ph.r2_key,
             ph.caption || null,
             ph.lat ?? null,
@@ -164,7 +164,7 @@ export default {
             VALUES (?, ?, ?, ?, ?, ?)`
         ).bind(
             ph.id || crypto.randomUUID(),
-            hikeId,
+            id,
             ph.r2_key,
             ph.caption || null,
             ph.lat ?? null,
