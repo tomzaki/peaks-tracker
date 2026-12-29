@@ -917,6 +917,7 @@ window.removeHiker = async function(id) {
 };
 
 window.addEventListener('DOMContentLoaded', async () => {
+  updateAdminUI();
   setPeakStatusFilter('all');
   setSeasonFilter('all');
   switchTab('peaks');
@@ -982,6 +983,7 @@ function updateAdminUI() {
   const btn = document.getElementById('admin-toggle-btn');
   if (btn) {
     btn.textContent = unlocked ? '🔓' : '🔒';
+    btn.title = unlocked ? 'Editing unlocked (click to lock)' : 'Editing locked (click to unlock)';
   }
 }
 
