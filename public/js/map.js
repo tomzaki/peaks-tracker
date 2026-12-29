@@ -219,11 +219,11 @@ function openMapPanel(peakId) {
 
   document.getElementById('mp-log-btn').onclick = () => openHikeModalForPeak(p.id, false);
 
-  const listEl = document.getElementById('mp-hikes-list');
-  if (!linkedHikes.length) {
-    listEl.innerHTML = `<div class="text-xs text-slate-400 italic">No hikes logged for this peak yet.</div>`;
+  const listEl = document.getElementById('mp-hikes');
+  if (!stats.hikes.length) {
+    listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-2">No hikes or attempts logged for this peak yet.</div>`;
   } else {
-    listEl.innerHTML = linkedHikes.map(h => {
+    listEl.innerHTML = stats.hikes.map(({ hike: h, status, reason }) => {
       const hikerNames = (h.hikers || []).map(hk => hk.firstname).join(', ');
       const metrics = [
         h.distance_mi ? `${Number(h.distance_mi)} mi` : null,
@@ -243,13 +243,16 @@ function openMapPanel(peakId) {
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
           <div class="flex items-start justify-between gap-2">
             <div class="text-sm font-bold text-forest-800">${h.title}</div>
-            <span class="text-[11px] font-semibold text-slate-500 shrink-0">${h.date}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${status === 'reached' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${status === 'reached' ? 'Reached' : 'Attempted'}
+            </span>
           </div>
+          <div class="text-[11px] font-semibold text-slate-500">${h.date}${reason ? ` · Reason: ${reason}` : ''}</div>
           ${metrics ? `<div class="text-xs text-slate-600 font-medium">${metrics}</div>` : ''}
           ${hikerNames ? `<div class="text-xs text-slate-500">Hikers: ${hikerNames}</div>` : ''}
           ${thumbs}
           <div class="flex flex-wrap gap-2 pt-1">
-            ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" class="text-[11px] font-semibold text-orange-600 hover:underline">Strava ↗</a>` : ''}
+            ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" rel="noopener" class="text-[11px] font-semibold text-orange-600 hover:underline">Strava ↗</a>` : ''}
             ${h.gpx_r2_key ? `<a href="/api/media/${encodeURIComponent(h.gpx_r2_key)}" download class="text-[11px] font-semibold text-sky-700 hover:underline">Download GPX</a>` : ''}
           </div>
         </div>`;
