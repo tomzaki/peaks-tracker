@@ -124,6 +124,7 @@ function updateHeaderStats() {
   let baseDone = 0;
   let winterCount = 0;
   let req4Count = 0;
+  let patchDone = 0;
 
   activePeaks.forEach(p => {
     const s = stats[p.id];
@@ -143,7 +144,6 @@ function updateHeaderStats() {
   });
 
   const patchTotal = totalPeaks + 4; // 33 + 4 = 37
-  const patchDone = baseDone + req4WinterDone;
 
   // Header pills
   document.getElementById('stat-overall').textContent = `${baseDone} / ${totalPeaks}`;
