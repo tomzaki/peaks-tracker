@@ -1,0 +1,38 @@
+CREATE TABLE IF NOT EXISTS peaks (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  elevation INTEGER NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  is_winter_four INTEGER DEFAULT 0 -- 1 for Slide, Blackhead, Balsam, Panther
+);
+
+CREATE TABLE IF NOT EXISTS hikes (
+  id TEXT PRIMARY KEY,             -- UUID generated on insert
+  date TEXT NOT NULL,              -- YYYY-MM-DD
+  title TEXT NOT NULL,
+  notes TEXT,
+  strava_url TEXT,
+  gpx_r2_key TEXT,                 -- Path to raw .gpx file in R2
+  simplified_geojson TEXT,         -- Lightweight JSON string for Leaflet
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS hike_peaks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  hike_id TEXT NOT NULL,
+  peak_id INTEGER NOT NULL,
+  season TEXT NOT NULL CHECK (season IN ('summer', 'winter')),
+  status TEXT NOT NULL CHECK (status IN ('reached', 'attempted')),
+  reason TEXT,                     -- e.g., 'Weather', 'Time', 'Injury'
+  FOREIGN KEY (hike_id) REFERENCES hikes(id) ON DELETE CASCADE,
+  FOREIGN KEY (peak_id) REFERENCES peaks(id)
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+  id TEXT PRIMARY KEY,
+  hike_id TEXT NOT NULL,
+  r2_key TEXT NOT NULL,            -- Path to image in R2
+  caption TEXT,
+  FOREIGN KEY (hike_id) REFERENCES hikes(id) ON DELETE CASCADE
+);
