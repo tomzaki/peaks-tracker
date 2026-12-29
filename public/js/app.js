@@ -203,6 +203,70 @@ function renderPeaksTable() {
   const rows = [];
   const sortedPeaks = [...PEAKS].sort((a, b) => Number(b.elevation) - Number(a.elevation));
 
+  if (peakStatusFilter === 'patch_remaining') {
+    sortedPeaks.forEach(p => {
+      if (p.is_accessible === 0) return;
+      const s = stats[p.id];
+      const rangeLabel = p.range || 'Catskills';
+      if (q && !(`${p.name} ${rangeLabel}`.toLowerCase().includes(q))) return;
+
+      // How many climbs count toward the 37-climb standard patch?
+      let done = 0;
+      const required = p.is_winter_four ? 2 : 1;
+      let needsWinter = false;
+
+      if (p.is_winter_four) {
+        if (s.winterReached >= 1) {
+          done = Math.min(s.totalReached, 2);
+        } else {
+          done = Math.min(s.totalReached, 1);
+          needsWinter = true;
+        }
+      } else {
+        done = Math.min(s.totalReached, 1);
+      }
+
+      if (done >= required) return; // Already complete for the standard patch
+
+      const remainingText = needsWinter
+        ? (done === 0 ? 'Needs 2 climbs (incl. 1 Winter)' : 'Needs 1 Winter climb')
+        : (required - done === 2 ? 'Needs 2 climbs (incl. 1 Winter)' : 'Needs 1 climb (any season)');
+
+      const reqBadge = p.is_winter_four
+        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold">REQ W4</span>`
+        : '';
+
+      rows.push(`
+        <tr class="hover:bg-forest-50/60 transition">
+          <td class="py-3 px-4 font-bold text-slate-800">${p.name}${reqBadge}</td>
+          <td class="py-3 px-4 text-xs font-semibold text-slate-600">${remainingText}</td>
+          <td class="py-3 px-4 font-mono text-xs text-slate-600">${Number(p.elevation).toLocaleString()} ft</td>
+          <td class="py-3 px-4 text-xs text-slate-500">${rangeLabel}</td>
+          <td class="py-3 px-4">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+              ${done} / ${required} Done
+            </span>
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-600">${s.winterDate || s.summerDate || '—'}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${s.totalAttempts > 0 ? 'bg-forest-100 text-forest-800' : 'text-slate-400'}">${s.totalAttempts}</span>
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button onclick="focusPeakOnMap(${p.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-forest-700 hover:bg-forest-100 transition mr-1">View on Map</button>
+            <button onclick="openHikeModalForPeak(${p.id}, ${needsWinter})" class="admin-only px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Log</button>
+          </td>
+        </tr>
+      `);
+    });
+
+    document.getElementById('peaks-tbody').innerHTML = rows.length
+      ? rows.join('')
+      : `<tr><td colspan="8" class="py-10 text-center text-emerald-700 font-semibold text-sm">All 37 climbs for the standard patch are complete! 🎉</td></tr>`;
+
+    lucide.createIcons();
+    return;
+  }
+
   sortedPeaks.forEach(p => {
     const s = stats[p.id];
     const seasons = seasonFilter === 'all' ? ['summer', 'winter'] : [seasonFilter];
