@@ -4,201 +4,448 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Catskill 3500 Tracker</title>
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            forest: {
+              900: '#142820',
+              800: '#1e3a2f',
+              700: '#2d5a43',
+              600: '#3a7356',
+              100: '#e6efe9',
+              50: '#f4f6f4'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="header-top">
-        <div class="brand">
-          <div class="brand-icon" aria-hidden="true">⛰</div>
-          <div>
-            <h1>Catskill 3500 Tracker</h1>
-            <p class="subtitle">Personal Summit &amp; Route Log</p>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="topo-bg text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+        <!-- Brand & Progress Pills -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
+              <i data-lucide="mountain" class="w-5 h-5 text-emerald-300"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-extrabold tracking-tight leading-none">Catskill 3500 Tracker</h1>
+              <p class="text-[11px] text-emerald-200/80 font-medium mt-0.5">Personal Summit &amp; Route Log</p>
+            </div>
           </div>
-          <div class="header-pills">
-            <span class="hpill"><span class="dot green"></span> <span id="hpill-summer">Peaks: 0 / 35</span></span>
-            <span class="hpill"><span class="dot blue"></span> <span id="hpill-winter">Winter: 0 / 35 <span class="hpill-muted">(Req 4: 0/4)</span></span></span>
-            <span class="hpill"><span class="dot amber"></span> <span id="hpill-hikes">Hikes: 0</span></span>
+
+          <!-- Progress Stats Pills -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="px-3 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/15 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="text-emerald-100">Peaks:</span>
+              <span id="stat-overall" class="font-bold text-white">0 / 35</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/15 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              <span class="text-sky-100">Winter:</span>
+              <span id="stat-winter" class="font-bold text-white">0 / 35</span>
+              <span id="stat-req-winter" class="text-[10px] text-sky-200/90">(Req 4: 0/4)</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/15 flex items-center gap-1.5">
+              <i data-lucide="footprints" class="w-3.5 h-3.5 text-amber-300"></i>
+              <span class="text-slate-100">Hikes:</span>
+              <span id="stat-hikes" class="font-bold text-white">0</span>
+            </div>
           </div>
         </div>
-        <div class="header-actions">
-          <label class="btn ghost-light" for="csv-import-input">Import CSV</label>
-          <input type="file" id="csv-import-input" accept=".csv" hidden />
-          <button id="open-log-modal" class="btn emerald">+ Log Hike / Attempt</button>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex items-center gap-2">
+          <button onclick="openCsvModal()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Import CSV</span>
+          </button>
+          <button onclick="openHikeModal()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-forest-900 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md shadow-emerald-950/30 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Log Hike / Attempt</span>
+          </button>
         </div>
       </div>
 
-      <nav class="tab-nav" role="tablist">
-        <button class="tab-btn active" data-view="peaks">Peaks List</button>
-        <button class="tab-btn" data-view="hikes">Hikes &amp; Attempts</button>
-        <button class="tab-btn" data-view="map">Interactive Map</button>
+      <!-- Tab Navigation -->
+      <nav class="flex items-center gap-1 border-t border-white/10 pt-2">
+        <button data-tab="peaks" onclick="switchTab('peaks')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-2">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          <span>Peaks List</span>
+        </button>
+        <button data-tab="hikes" onclick="switchTab('hikes')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-2">
+          <i data-lucide="route" class="w-4 h-4"></i>
+          <span>Hikes &amp; Attempts</span>
+        </button>
+        <button data-tab="map" onclick="switchTab('map')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-2">
+          <i data-lucide="map" class="w-4 h-4"></i>
+          <span>Interactive Map</span>
+        </button>
       </nav>
     </div>
   </header>
 
-  <main>
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 w-full">
+
     <!-- VIEW 1: PEAKS LIST -->
-    <section id="view-peaks" class="view active">
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-head">
-            <span class="stat-label">ALL-SEASON PEAKS</span>
-            <span class="stat-icon sun">☀</span>
+    <section id="view-peaks" class="tab-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>All-Season Peaks</span>
+            <i data-lucide="sun" class="w-4 h-4 text-emerald-600"></i>
           </div>
-          <div class="stat-value"><span id="stat-summer-pct">0%</span> <span class="stat-sub" id="stat-summer-sub">0 / 35 Summer</span></div>
-          <div class="progress-track"><div class="progress-fill green" id="bar-summer" style="width:0%"></div></div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="card-summer-pct" class="text-2xl font-extrabold text-forest-800">0%</span>
+            <span id="card-summer-count" class="text-sm text-slate-500">0 / 35 Summer</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+            <div id="bar-summer" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
         </div>
 
-        <div class="stat-card">
-          <div class="stat-head">
-            <span class="stat-label">WINTER ROUND</span>
-            <span class="stat-icon snow">❄</span>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Winter Round</span>
+            <i data-lucide="snowflake" class="w-4 h-4 text-sky-500"></i>
           </div>
-          <div class="stat-value"><span id="stat-winter-pct">0%</span> <span class="stat-sub" id="stat-winter-sub">0 / 35 Winter</span></div>
-          <div class="progress-track"><div class="progress-fill blue" id="bar-winter" style="width:0%"></div></div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="card-winter-pct" class="text-2xl font-extrabold text-forest-800">0%</span>
+            <span id="card-winter-count" class="text-sm text-slate-500">0 / 35 Winter</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+            <div id="bar-winter" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
         </div>
 
-        <div class="stat-card">
-          <div class="stat-head">
-            <span class="stat-label">REQUIRED WINTER 4</span>
-            <span class="stat-icon medal">🏅</span>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Required Winter 4</span>
+            <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
           </div>
-          <div class="stat-value"><span id="stat-w4-val">0 / 4</span> <span class="stat-sub">Slide, Blackhead, Balsam, Panther</span></div>
-          <div class="progress-track"><div class="progress-fill amber" id="bar-w4" style="width:0%"></div></div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="card-req4-count" class="text-2xl font-extrabold text-forest-800">0 / 4</span>
+            <span class="text-xs text-slate-500">Slide, Blackhead, Balsam, Panther</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+            <div id="bar-req4" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
         </div>
 
-        <div class="stat-card">
-          <div class="stat-head">
-            <span class="stat-label">COMBINED ENTRIES</span>
-            <span class="stat-icon layers">▤</span>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Combined Entries</span>
+            <i data-lucide="layers" class="w-4 h-4 text-forest-700"></i>
           </div>
-          <div class="stat-value"><span id="stat-combined-val">0 / 70</span> <span class="stat-sub">Summer + Winter list</span></div>
-          <div class="progress-track"><div class="progress-fill forest" id="bar-combined" style="width:0%"></div></div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="card-entries-done" class="text-2xl font-extrabold text-forest-800">0 / 70</span>
+            <span class="text-xs text-slate-500">Summer + Winter list</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+            <div id="bar-total" class="h-full bg-forest-700 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
         </div>
       </div>
 
-      <div class="filter-bar">
-        <input
-          type="search"
-          id="peak-search"
-          class="search-input"
-          placeholder="Search peak name, range, or trailhead..."
-        />
-        <div class="seg-group" id="status-seg">
-          <button class="seg-btn active" data-status="all">All</button>
-          <button class="seg-btn" data-status="completed">Completed</button>
-          <button class="seg-btn" data-status="remaining">Remaining</button>
-          <button class="seg-btn" data-status="winter4">Req. Winter 4</button>
+      <!-- Search & Filters -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="peak-search" type="text" placeholder="Search peak name, range, or trailhead..." oninput="renderPeaksTable()" class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600" />
         </div>
-        <div class="seg-group" id="season-seg">
-          <button class="seg-btn active" data-season="all">Both (70)</button>
-          <button class="seg-btn" data-season="summer">Summer (35)</button>
-          <button class="seg-btn" data-season="winter">Winter (35)</button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button data-status="all" onclick="setPeakStatusFilter('all')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">All</button>
+            <button data-status="completed" onclick="setPeakStatusFilter('completed')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">Completed</button>
+            <button data-status="remaining" onclick="setPeakStatusFilter('remaining')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">Remaining</button>
+            <button data-status="req4" onclick="setPeakStatusFilter('req4')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">Req. Winter 4</button>
+          </div>
+
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button data-season="all" onclick="setSeasonFilter('all')" class="season-filter-btn px-3 py-1.5 rounded-lg transition">Both (70)</button>
+            <button data-season="summer" onclick="setSeasonFilter('summer')" class="season-filter-btn px-3 py-1.5 rounded-lg transition">Summer (35)</button>
+            <button data-season="winter" onclick="setSeasonFilter('winter')" class="season-filter-btn px-3 py-1.5 rounded-lg transition">Winter (35)</button>
+          </div>
         </div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Peak</th>
-              <th>Season</th>
-              <th>Elevation</th>
-              <th>Range / Area</th>
-              <th>Status</th>
-              <th>Date Completed</th>
-              <th>Attempts</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="peaks-tbody"></tbody>
-        </table>
+      <!-- Peaks Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-3.5 px-4">Peak</th>
+                <th class="py-3.5 px-4">Season</th>
+                <th class="py-3.5 px-4">Elevation</th>
+                <th class="py-3.5 px-4">Range / Area</th>
+                <th class="py-3.5 px-4">Status</th>
+                <th class="py-3.5 px-4">Date Completed</th>
+                <th class="py-3.5 px-4 text-center">Attempts</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="peaks-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- VIEW 2: HIKES & ATTEMPTS -->
-    <section id="view-hikes" class="view">
-      <div id="hikes-list" class="cards-grid"></div>
+    <section id="view-hikes" class="tab-view hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-forest-800">Hikes &amp; Attempts Log</h2>
+          <p class="text-sm text-slate-500">Track multi-peak days, failed attempts, Garmin GPX routes, Strava links, and photos.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="hike-search" type="text" placeholder="Search hikes..." oninput="renderHikesList()" class="pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
+          </div>
+          <button onclick="openHikeModal()" class="px-3.5 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-semibold flex items-center gap-1.5 transition shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>New Hike</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="hikes-list" class="space-y-4"></div>
     </section>
 
     <!-- VIEW 3: INTERACTIVE MAP -->
-    <section id="view-map" class="view">
-      <div class="map-layout">
-        <div id="map"></div>
-        <aside id="map-sidebar" class="map-sidebar">
-          <h2 id="sidebar-title">Select a Peak</h2>
-          <p id="sidebar-meta" class="muted">
-            Hover or click any marker on the map to highlight its associated hike routes.
-          </p>
-          <div id="sidebar-content"></div>
-        </aside>
+    <section id="view-map" class="tab-view hidden relative w-full">
+      <div id="map"></div>
+
+      <!-- Map Overlay Controls (Top Left) -->
+      <div class="absolute top-3 left-14 z-[400] flex flex-wrap items-center gap-2">
+        <button id="toggle-routes-btn" onclick="toggleAllRoutes()" class="px-3 py-2 rounded-xl bg-white/95 backdrop-blur shadow-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition">
+          <i data-lucide="eye" class="w-3.5 h-3.5 text-forest-700"></i>
+          <span>All Routes: On</span>
+        </button>
+        <button onclick="resetMapSelection()" class="px-3 py-2 rounded-xl bg-white/95 backdrop-blur shadow-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition">
+          <i data-lucide="crosshair" class="w-3.5 h-3.5 text-slate-500"></i>
+          <span>Reset View</span>
+        </button>
       </div>
+
+      <!-- Legend (Bottom Left) -->
+      <div class="absolute bottom-5 left-3 z-[400] bg-white/95 backdrop-blur rounded-2xl shadow-lg border border-slate-200 p-3 text-xs space-y-1.5">
+        <div class="font-bold text-forest-800 uppercase tracking-wider text-[10px] mb-1">Peak &amp; Route Legend</div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span><span>Completed (Summer)</span></div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-600 ring-2 ring-sky-400 inline-block"></span><span>Winter Completed</span></div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span><span>Attempted Only</span></div>
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-slate-500 inline-block"></span><span>Remaining</span></div>
+        <div class="border-t border-slate-200 pt-1.5 mt-1.5 space-y-1">
+          <div class="flex items-center gap-2"><span class="w-5 h-1 bg-emerald-600 rounded inline-block"></span><span>Reached Route</span></div>
+          <div class="flex items-center gap-2"><span class="w-5 h-1 bg-amber-500 rounded inline-block" style="border-top: 2px dashed #d97706;"></span><span>Attempted Route</span></div>
+        </div>
+      </div>
+
+      <!-- Right Side Inspector Panel -->
+      <aside id="map-panel" class="hidden absolute top-3 right-3 bottom-5 z-[400] w-80 sm:w-96 bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-slate-200 flex flex-col overflow-hidden">
+        <div class="p-4 bg-forest-800 text-white flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="mp-name" class="text-lg font-extrabold leading-tight">Peak Name</h3>
+              <span id="mp-req4" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-forest-900 text-[10px] font-bold">Req. W4</span>
+            </div>
+            <p id="mp-meta" class="text-xs text-emerald-200 mt-0.5">0 ft · Range</p>
+          </div>
+          <button onclick="closeMapPanel()" class="p-1 rounded-lg hover:bg-white/15 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-4 overflow-y-auto flex-1 space-y-4">
+          <div class="grid grid-cols-2 gap-2">
+            <div id="mp-summer-box" class="p-2.5 rounded-xl border text-xs">
+              <div class="font-bold flex items-center gap-1"><i data-lucide="sun" class="w-3.5 h-3.5"></i> Summer</div>
+              <div id="mp-summer-status" class="mt-1 font-medium">Remaining</div>
+            </div>
+            <div id="mp-winter-box" class="p-2.5 rounded-xl border text-xs">
+              <div class="font-bold flex items-center gap-1"><i data-lucide="snowflake" class="w-3.5 h-3.5"></i> Winter</div>
+              <div id="mp-winter-status" class="mt-1 font-medium">Remaining</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Linked Hikes &amp; Routes</h4>
+              <button id="mp-log-btn" class="text-xs font-semibold text-forest-700 hover:text-forest-900 flex items-center gap-1">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Log
+              </button>
+            </div>
+            <div id="mp-hikes" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </aside>
     </section>
+
   </main>
 
-  <!-- LOG HIKE MODAL -->
-  <div id="log-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2>Log Hike / Attempt</h2>
-        <button id="close-log-modal" class="icon-btn" aria-label="Close">✕</button>
+  <!-- ==================== HIKE LOG / EDIT MODAL ==================== -->
+  <div id="hike-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-animate bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-forest-800 text-white flex items-center justify-between">
+        <h2 id="hike-modal-title" class="text-lg font-bold flex items-center gap-2">
+          <i data-lucide="compass" class="w-5 h-5 text-emerald-300"></i>
+          Log Hike / Attempt
+        </h2>
+        <button onclick="closeHikeModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
-      <form id="log-hike-form">
-        <div class="form-row">
-          <label>
-            Date
-            <input type="date" id="hike-date" required />
-          </label>
-          <label>
-            Title
-            <input type="text" id="hike-title" placeholder="Slide & Cornell Loop" required />
-          </label>
-        </div>
 
-        <label>
-          Notes
-          <textarea id="hike-notes" rows="2" placeholder="Trail conditions, weather, gear..."></textarea>
-        </label>
+      <form id="hike-form" onsubmit="saveHike(event)" class="p-6 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="hf-id" />
 
-        <label>
-          Strava URL (optional)
-          <input type="url" id="hike-strava" placeholder="https://www.strava.com/activities/..." />
-        </label>
-
-        <div class="form-row">
-          <label>
-            Garmin GPX File (optional)
-            <input type="file" id="gpx-file-input" accept=".gpx" />
-          </label>
-          <label>
-            Photos (optional)
-            <input type="file" id="photo-file-input" accept="image/*" multiple />
-          </label>
-        </div>
-
-        <div class="peaks-picker">
-          <div class="picker-header">
-            <span>Associated Peaks (0 to many)</span>
-            <button type="button" id="add-peak-row" class="btn small">+ Add Peak</button>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Hike Title *</label>
+            <input id="hf-title" type="text" required placeholder="e.g., Wittenberg-Cornell-Slide Traverse" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
           </div>
-          <div id="selected-peaks-container"></div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Date *</label>
+            <input id="hf-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
+          </div>
         </div>
 
-        <div class="modal-actions">
-          <button type="button" id="cancel-log-modal" class="btn">Cancel</button>
-          <button type="submit" id="submit-hike-btn" class="btn emerald">Save Hike</button>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Distance (mi)</label>
+            <input id="hf-distance" type="number" step="0.1" placeholder="e.g., 9.4" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Elev. Gain (ft)</label>
+            <input id="hf-gain" type="number" placeholder="e.g., 2850" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Strava Activity URL</label>
+            <input id="hf-strava" type="url" placeholder="https://strava.com/activities/..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
+          </div>
+        </div>
+
+        <!-- Associated Peaks -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h3 class="text-xs font-bold text-slate-700 uppercase">Associated Peaks</h3>
+              <p class="text-[11px] text-slate-500">Add 0 or more peaks. Mark as Reached or Attempted (not reached).</p>
+            </div>
+            <button type="button" onclick="addPeakRow()" class="px-2.5 py-1.5 rounded-lg bg-forest-800 hover:bg-forest-700 text-white text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Peak
+            </button>
+          </div>
+          <div id="hf-peaks-container" class="space-y-2 mt-2"></div>
+        </div>
+
+        <!-- GPX & Photos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="border border-dashed border-slate-300 rounded-xl p-3.5 bg-white">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1 flex items-center gap-1.5">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-forest-700"></i>
+              Garmin GPX Route File
+            </label>
+            <input id="hf-gpx" type="file" accept=".gpx" onchange="handleGpxUpload(event)" class="text-xs w-full text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-forest-100 file:text-forest-800 hover:file:bg-emerald-100 cursor-pointer" />
+            <p id="hf-gpx-status" class="text-[11px] text-slate-500 mt-1.5">No GPX loaded yet.</p>
+          </div>
+
+          <div class="border border-dashed border-slate-300 rounded-xl p-3.5 bg-white">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1 flex items-center gap-1.5">
+              <i data-lucide="image" class="w-3.5 h-3.5 text-forest-700"></i>
+              Photo Attachments
+            </label>
+            <input id="hf-photos" type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" class="text-xs w-full text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-forest-100 file:text-forest-800 hover:file:bg-emerald-100 cursor-pointer" />
+            <div id="hf-photo-previews" class="flex flex-wrap gap-1.5 mt-2"></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Trip Notes &amp; Conditions</label>
+          <textarea id="hf-notes" rows="3" placeholder="Trail conditions, weather, gear notes..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeHikeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">Cancel</button>
+          <button id="hf-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-bold shadow-sm transition">Save Hike</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <!-- ==================== CSV IMPORT MODAL ==================== -->
+  <div id="csv-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-animate bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 bg-forest-800 text-white flex items-center justify-between">
+        <h2 class="text-lg font-bold flex items-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-300"></i>
+          Import CSV / Spreadsheet
+        </h2>
+        <button onclick="closeCsvModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-600">
+          Upload a CSV exported from your spreadsheet. Expected columns:
+          <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono text-forest-800">Date, Title, Peak, Status, Reason, Distance, Gain, StravaURL, Notes</code>
+        </p>
+        <button onclick="downloadCsvTemplate()" class="px-3.5 py-2 rounded-xl bg-forest-100 hover:bg-emerald-100 text-forest-800 text-xs font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Download CSV Template
+        </button>
+        <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center">
+          <input id="csv-file-input" type="file" accept=".csv,text/csv" onchange="importCsvFile(event)" class="text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-forest-800 file:text-white hover:file:bg-forest-700 cursor-pointer" />
+          <p id="csv-status" class="text-xs text-slate-500 mt-3">Choose a .csv file to import into your database.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PHOTO LIGHTBOX ==================== -->
+  <div id="lightbox" class="hidden fixed inset-0 z-[60] bg-black/90 flex items-center justify-center p-4" onclick="closeLightbox()">
+    <button class="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white hover:bg-white/20">
+      <i data-lucide="x" class="w-6 h-6"></i>
+    </button>
+    <img id="lightbox-img" src="" alt="Enlarged hike photo" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl object-contain" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[70] px-4 py-3 rounded-xl bg-forest-900 text-white text-sm font-semibold shadow-xl flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Saved!</span>
+  </div>
+
+  <!-- Scripts (ordered via defer) -->
   <script src="./js/api.js" defer></script>
   <script src="./js/map.js" defer></script>
   <script src="./js/app.js" defer></script>

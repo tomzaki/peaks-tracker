@@ -1,302 +1,507 @@
+// Application state (hydrated from Cloudflare D1)
 let PEAKS = [];
 let hikes = [];
-let activeStatus = "all";
-let activeSeason = "all";
+let currentTab = 'peaks';
+let peakStatusFilter = 'all';
+let seasonFilter = 'all';
 
-async function initApp() {
-  bindEvents();
-  try {
-    [PEAKS, hikes] = await Promise.all([
-      window.PeaksAPI.loadPeaks(),
-      window.PeaksAPI.loadHikes(),
-    ]);
-  } catch (err) {
-    console.error("Failed to load data:", err);
-    PEAKS = [];
-    hikes = [];
-  }
-  renderAll();
+// Modal temp state
+let tempGpxFile = null;
+let tempRoute = null;
+let tempPhotoFiles = [];
+
+function isWinterDate(dateStr) {
+  if (!dateStr) return false;
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return false;
+  const m = parseInt(parts[1], 10);
+  const d = parseInt(parts[2], 10);
+  if (m === 1 || m === 2) return true;
+  if (m === 12 && d >= 21) return true;
+  if (m === 3 && d <= 21) return true;
+  return false;
 }
 
-function renderAll() {
-  renderStats();
-  renderPeaksTable();
-  renderHikesList();
-  window.PeaksMap.render(PEAKS, hikes, showPeakInSidebar);
+function getPeakById(id) {
+  return PEAKS.find(p => Number(p.id) === Number(id));
 }
 
-function renderStats() {
-  const totalPeaks = PEAKS.length;
-  const totalCombined = totalPeaks * 2;
-  const winterFourIds = new Set(PEAKS.filter((p) => p.is_winter_four).map((p) => p.id));
-  const winterFourTotal = winterFourIds.size;
+function computePeakStats() {
+  const stats = {};
+  PEAKS.forEach(p => {
+    stats[p.id] = {
+      summerDone: false, summerDate: null, summerAttempts: 0,
+      winterDone: false, winterDate: null, winterAttempts: 0,
+      totalAttempts: 0, hikes: []
+    };
+  });
 
-  const summerDone = new Set();
-  const winterDone = new Set();
-  const w4Done = new Set();
+  const sortedHikes = [...hikes].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  sortedHikes.forEach(h => {
+    (h.peaks || []).forEach(hp => {
+      const s = stats[hp.peak_id];
+      if (!s) return;
+      const winter = hp.season ? hp.season === 'winter' : isWinterDate(h.date);
+      s.totalAttempts++;
+      s.hikes.push({ hike: h, status: hp.status, reason: hp.reason });
 
-  hikes.forEach((h) => {
-    (h.peaks || []).forEach((hp) => {
-      if (hp.status !== "reached") return;
-      if (hp.season === "summer") summerDone.add(hp.peak_id);
-      if (hp.season === "winter") {
-        winterDone.add(hp.peak_id);
-        if (winterFourIds.has(hp.peak_id)) w4Done.add(hp.peak_id);
+      if (winter) {
+        s.winterAttempts++;
+        if (hp.status === 'reached') {
+          s.winterDone = true;
+          if (!s.winterDate) s.winterDate = h.date;
+        }
+      } else {
+        s.summerAttempts++;
+        if (hp.status === 'reached') {
+          s.summerDone = true;
+          if (!s.summerDate) s.summerDate = h.date;
+        }
       }
     });
   });
 
-  const sPct = totalPeaks ? Math.round((summerDone.size / totalPeaks) * 100) : 0;
-  const wPct = totalPeaks ? Math.round((winterDone.size / totalPeaks) * 100) : 0;
-  const w4Pct = winterFourTotal ? (w4Done.size / winterFourTotal) * 100 : 0;
-  const combined = summerDone.size + winterDone.size;
-  const combinedPct = totalCombined ? (combined / totalCombined) * 100 : 0;
+  return stats;
+}
 
-  document.getElementById("hpill-summer").textContent = `Peaks: ${summerDone.size} / ${totalPeaks}`;
-  document.getElementById("hpill-winter").innerHTML = `Winter: ${winterDone.size} / ${totalPeaks} <span class="hpill-muted">(Req ${winterFourTotal}: ${w4Done.size}/${winterFourTotal})</span>`;
-  document.getElementById("hpill-hikes").textContent = `Hikes: ${hikes.length}`;
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`view-${tab}`).classList.remove('hidden');
 
-  document.getElementById("stat-summer-pct").textContent = `${sPct}%`;
-  document.getElementById("stat-summer-sub").textContent = `${summerDone.size} / ${totalPeaks} Summer`;
-  document.getElementById("bar-summer").style.width = `${sPct}%`;
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const isActive = btn.dataset.tab === tab;
+    btn.className = isActive
+      ? 'tab-btn px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-emerald-400 text-white bg-white/10 transition flex items-center gap-2'
+      : 'tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-emerald-100/75 hover:text-white hover:bg-white/5 transition flex items-center gap-2';
+  });
 
-  document.getElementById("stat-winter-pct").textContent = `${wPct}%`;
-  document.getElementById("stat-winter-sub").textContent = `${winterDone.size} / ${totalPeaks} Winter`;
-  document.getElementById("bar-winter").style.width = `${wPct}%`;
+  if (tab === 'map') initOrRefreshMap();
+  lucide.createIcons();
+}
 
-  document.getElementById("stat-w4-val").textContent = `${w4Done.size} / ${winterFourTotal}`;
-  document.getElementById("bar-w4").style.width = `${w4Pct}%`;
+function updateHeaderStats() {
+  const stats = computePeakStats();
+  const totalPeaks = PEAKS.length;
+  let summerCount = 0, winterCount = 0, req4Count = 0, overallAny = 0;
 
-  document.getElementById("stat-combined-val").textContent = `${combined} / ${totalCombined}`;
-  document.getElementById("bar-combined").style.width = `${combinedPct}%`;
+  PEAKS.forEach(p => {
+    const s = stats[p.id];
+    if (s.summerDone) summerCount++;
+    if (s.winterDone) winterCount++;
+    if (s.summerDone || s.winterDone) overallAny++;
+    if (p.is_winter_four && s.winterDone) req4Count++;
+  });
+
+  document.getElementById('stat-overall').textContent = `${overallAny} / ${totalPeaks}`;
+  document.getElementById('stat-winter').textContent = `${winterCount} / ${totalPeaks}`;
+  document.getElementById('stat-req-winter').textContent = `(Req 4: ${req4Count}/4)`;
+  document.getElementById('stat-hikes').textContent = hikes.length;
+
+  const sPct = totalPeaks ? Math.round((summerCount / totalPeaks) * 100) : 0;
+  const wPct = totalPeaks ? Math.round((winterCount / totalPeaks) * 100) : 0;
+  const rPct = Math.round((req4Count / 4) * 100);
+  const totalDone = summerCount + winterCount;
+  const tPct = totalPeaks ? Math.round((totalDone / (totalPeaks * 2)) * 100) : 0;
+
+  document.getElementById('card-summer-pct').textContent = `${sPct}%`;
+  document.getElementById('card-summer-count').textContent = `${summerCount} / ${totalPeaks} Summer`;
+  document.getElementById('bar-summer').style.width = `${sPct}%`;
+
+  document.getElementById('card-winter-pct').textContent = `${wPct}%`;
+  document.getElementById('card-winter-count').textContent = `${winterCount} / ${totalPeaks} Winter`;
+  document.getElementById('bar-winter').style.width = `${wPct}%`;
+
+  document.getElementById('card-req4-count').textContent = `${req4Count} / 4`;
+  document.getElementById('bar-req4').style.width = `${rPct}%`;
+
+  document.getElementById('card-entries-done').textContent = `${totalDone} / ${totalPeaks * 2}`;
+  document.getElementById('bar-total').style.width = `${tPct}%`;
+}
+
+function setPeakStatusFilter(val) {
+  peakStatusFilter = val;
+  document.querySelectorAll('.status-filter-btn').forEach(b => {
+    b.className = b.dataset.status === val
+      ? 'status-filter-btn px-3 py-1.5 rounded-lg bg-white text-forest-800 shadow-sm transition'
+      : 'status-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+  });
+  renderPeaksTable();
+}
+
+function setSeasonFilter(val) {
+  seasonFilter = val;
+  document.querySelectorAll('.season-filter-btn').forEach(b => {
+    b.className = b.dataset.season === val
+      ? 'season-filter-btn px-3 py-1.5 rounded-lg bg-white text-forest-800 shadow-sm transition'
+      : 'season-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+  });
+  renderPeaksTable();
 }
 
 function renderPeaksTable() {
-  const tbody = document.getElementById("peaks-tbody");
-  const query = document.getElementById("peak-search").value.toLowerCase();
-
+  const q = (document.getElementById('peak-search').value || '').trim().toLowerCase();
+  const stats = computePeakStats();
   const rows = [];
-  PEAKS.forEach((peak) => {
-    const rangeLabel = peak.range || "Catskills";
-    if (query && !`${peak.name} ${rangeLabel}`.toLowerCase().includes(query)) return;
-    if (activeStatus === "winter4" && !peak.is_winter_four) return;
+  const sortedPeaks = [...PEAKS].sort((a, b) => Number(b.elevation) - Number(a.elevation));
 
-    ["summer", "winter"].forEach((season) => {
-      if (activeSeason !== "all" && activeSeason !== season) return;
+  sortedPeaks.forEach(p => {
+    const s = stats[p.id];
+    const seasons = seasonFilter === 'all' ? ['summer', 'winter'] : [seasonFilter];
+    const rangeLabel = p.range || 'Catskills';
 
-      const matchingHikes = hikes.filter((h) =>
-        (h.peaks || []).some((hp) => hp.peak_id === peak.id && hp.season === season)
-      );
-      const completedHikes = matchingHikes
-        .filter((h) =>
-          (h.peaks || []).some(
-            (hp) => hp.peak_id === peak.id && hp.season === season && hp.status === "reached"
-          )
-        )
-        .sort((a, b) => a.date.localeCompare(b.date));
+    seasons.forEach(season => {
+      const isWinter = season === 'winter';
+      const done = isWinter ? s.winterDone : s.summerDone;
+      const attempts = isWinter ? s.winterAttempts : s.summerAttempts;
+      const dateDone = isWinter ? s.winterDate : s.summerDate;
 
-      const completed = completedHikes.length > 0;
-      if (activeStatus === "completed" && !completed) return;
-      if (activeStatus === "remaining" && completed) return;
+      if (q && !(`${p.name} ${rangeLabel} ${season}`.toLowerCase().includes(q))) return;
+      if (peakStatusFilter === 'completed' && !done) return;
+      if (peakStatusFilter === 'remaining' && done) return;
+      if (peakStatusFilter === 'req4' && !p.is_winter_four) return;
 
-      rows.push({
-        peak,
-        rangeLabel,
-        season,
-        completed,
-        dateCompleted: completed ? completedHikes[0].date : "—",
-        attemptCount: matchingHikes.length,
-      });
+      const statusBadge = done
+        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Completed</span>`
+        : attempts > 0
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i data-lucide="alert-circle" class="w-3 h-3"></i> Attempted</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Remaining</span>`;
+
+      const seasonBadge = isWinter
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200"><i data-lucide="snowflake" class="w-3 h-3"></i> Winter</span>`
+        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><i data-lucide="sun" class="w-3 h-3"></i> Summer</span>`;
+
+      const reqBadge = (p.is_winter_four && isWinter)
+        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold">REQ W4</span>`
+        : '';
+
+      rows.push(`
+        <tr class="hover:bg-forest-50/60 transition">
+          <td class="py-3 px-4 font-bold text-slate-800">
+            ${p.name} <span class="font-normal text-slate-400 text-xs">(${isWinter ? 'Winter' : 'Summer'})</span>${reqBadge}
+          </td>
+          <td class="py-3 px-4">${seasonBadge}</td>
+          <td class="py-3 px-4 font-mono text-xs text-slate-600">${Number(p.elevation).toLocaleString()} ft</td>
+          <td class="py-3 px-4 text-xs text-slate-500">${rangeLabel}</td>
+          <td class="py-3 px-4">${statusBadge}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${dateDone || '—'}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${attempts > 0 ? 'bg-forest-100 text-forest-800' : 'text-slate-400'}">${attempts}</span>
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button onclick="focusPeakOnMap(${p.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-forest-700 hover:bg-forest-100 transition mr-1">View on Map</button>
+            <button onclick="openHikeModalForPeak(${p.id}, ${isWinter})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Log</button>
+          </td>
+        </tr>
+      `);
     });
   });
 
-  tbody.innerHTML = rows
-    .map(
-      ({ peak, rangeLabel, season, completed, dateCompleted, attemptCount }) => `
-      <tr>
-        <td>
-          <strong>${peak.name}</strong>
-          <span class="muted">(${season === "summer" ? "Summer" : "Winter"})</span>
-          ${season === "winter" && peak.is_winter_four ? '<span class="badge w4">REQ W4</span>' : ""}
-        </td>
-        <td><span class="badge ${season}">${season === "summer" ? "☀ Summer" : "❄ Winter"}</span></td>
-        <td>${peak.elevation.toLocaleString()} ft</td>
-        <td class="muted">${rangeLabel}</td>
-        <td><span class="badge ${completed ? "done" : "remaining"}">${completed ? "✓ Completed" : "Remaining"}</span></td>
-        <td>${dateCompleted}</td>
-        <td><span class="count-pill">${attemptCount}</span></td>
-        <td>
-          <button class="btn link" onclick="jumpToMap(${peak.id})">View on Map</button>
-          <button class="btn small" onclick="openLogForPeak(${peak.id}, '${season}')">Log</button>
-        </td>
-      </tr>`
-    )
-    .join("");
+  document.getElementById('peaks-tbody').innerHTML = rows.length
+    ? rows.join('')
+    : `<tr><td colspan="8" class="py-10 text-center text-slate-400 text-sm">No peaks match your current filters.</td></tr>`;
+
+  lucide.createIcons();
 }
 
 function renderHikesList() {
-  const container = document.getElementById("hikes-list");
-  if (hikes.length === 0) {
-    container.innerHTML = `<div class="card"><p class="muted">No hikes logged yet. Click <strong>+ Log Hike / Attempt</strong> to add your first trip.</p></div>`;
+  const q = (document.getElementById('hike-search').value || '').trim().toLowerCase();
+  const sorted = [...hikes].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const container = document.getElementById('hikes-list');
+
+  const filtered = sorted.filter(h => {
+    if (!q) return true;
+    const peakNames = (h.peaks || []).map(hp => getPeakById(hp.peak_id)?.name || '').join(' ');
+    return `${h.title} ${h.notes || ''} ${peakNames} ${h.date}`.toLowerCase().includes(q);
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = `
+      <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+        <i data-lucide="footprints" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+        <p class="text-slate-600 font-semibold">No hikes logged yet</p>
+        <p class="text-xs text-slate-400 mt-1">Click "+ Log Hike / Attempt" to add your first adventure.</p>
+      </div>`;
+    lucide.createIcons();
     return;
   }
 
-  container.innerHTML = hikes
-    .map((h) => {
-      const peakBadges = (h.peaks || [])
-        .map((hp) => {
-          const p = PEAKS.find((pk) => pk.id === hp.peak_id);
-          const name = p ? p.name : `Peak #${hp.peak_id}`;
-          return `<span class="badge ${hp.status === "reached" ? "done" : "attempted"}">${name} (${hp.season}${hp.status === "attempted" && hp.reason ? ` — ${hp.reason}` : ""})</span>`;
-        })
-        .join(" ");
+  container.innerHTML = filtered.map(h => {
+    const winter = isWinterDate(h.date);
+    const peakChips = (h.peaks || []).map(hp => {
+      const p = getPeakById(hp.peak_id);
+      if (!p) return '';
+      if (hp.status === 'reached') {
+        return `<button onclick="focusPeakOnMap(${p.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">
+          <i data-lucide="check" class="w-3 h-3"></i> ${p.name}
+        </button>`;
+      }
+      return `<button onclick="focusPeakOnMap(${p.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition">
+        <i data-lucide="alert-triangle" class="w-3 h-3"></i> ${p.name} (Attempted${hp.reason ? ': ' + hp.reason : ''})
+      </button>`;
+    }).join('');
 
-      return `
-        <article class="card">
-          <h3>${h.title}</h3>
-          <p class="muted">${h.date}</p>
-          ${h.notes ? `<p>${h.notes}</p>` : ""}
-          <div style="margin: 0.5rem 0; display:flex; flex-wrap:wrap; gap:0.35rem;">${peakBadges || '<span class="muted">No peaks linked</span>'}</div>
-          ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" rel="noopener">View on Strava ↗</a>` : ""}
-        </article>`;
-    })
-    .join("");
+    return `
+      <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-slate-500 font-mono">${h.date || 'No date'}</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${winter ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'}">
+                ${winter ? 'Winter' : 'Summer'}
+              </span>
+              ${h.simplified_geojson ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-forest-100 text-forest-800"><i data-lucide="route" class="w-3 h-3"></i> GPX Route</span>` : ''}
+            </div>
+            <h3 class="text-lg font-extrabold text-forest-800 mt-1">${h.title}</h3>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold flex items-center gap-1 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Strava</a>` : ''}
+            <button onclick="deleteHike('${h.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition" title="Delete">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          ${peakChips || '<span class="text-xs italic text-slate-400">No specific 3500 peaks linked (training / scenic hike)</span>'}
+        </div>
+        ${h.notes ? `<p class="text-sm text-slate-600 mt-3 leading-relaxed">${h.notes}</p>` : ''}
+      </article>`;
+  }).join('');
+
+  lucide.createIcons();
 }
 
-function showPeakInSidebar(peak) {
-  document.getElementById("sidebar-title").textContent = `${peak.name} (${peak.elevation.toLocaleString()} ft)`;
-  const related = hikes.filter((h) => (h.peaks || []).some((hp) => hp.peak_id === peak.id));
-  document.getElementById("sidebar-meta").textContent = `${peak.range || "Catskills"} · ${related.length} linked hike(s)`;
-  document.getElementById("sidebar-content").innerHTML = related
-    .map((h) => `<div class="card" style="margin-bottom:0.5rem;"><strong>${h.title}</strong><div class="muted">${h.date}</div></div>`)
-    .join("");
+function openHikeModal() {
+  tempGpxFile = null;
+  tempRoute = null;
+  tempPhotoFiles = [];
+  document.getElementById('hf-peaks-container').innerHTML = '';
+  document.getElementById('hf-photo-previews').innerHTML = '';
+  document.getElementById('hf-gpx-status').textContent = 'No GPX loaded yet.';
+  document.getElementById('hf-gpx').value = '';
+  document.getElementById('hf-photos').value = '';
+  document.getElementById('hike-modal-title').innerHTML = `<i data-lucide="compass" class="w-5 h-5 text-emerald-300"></i> Log Hike / Attempt`;
+  document.getElementById('hf-id').value = '';
+  document.getElementById('hike-form').reset();
+  document.getElementById('hf-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('hike-modal').classList.remove('hidden');
+  lucide.createIcons();
 }
 
-window.jumpToMap = function (peakId) {
-  const peak = PEAKS.find((p) => p.id === peakId);
-  if (!peak) return;
-  switchView("map");
-  window.PeaksMap.focusPeak(peak, hikes);
-  showPeakInSidebar(peak);
-};
-
-window.openLogForPeak = function (peakId, season) {
-  const modal = document.getElementById("log-modal");
-  document.getElementById("selected-peaks-container").innerHTML = "";
-  addPeakPickerRow(peakId, season);
-  modal.classList.remove("hidden");
-};
-
-function switchView(viewName) {
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.view === viewName);
-  });
-  document.querySelectorAll(".view").forEach((v) => {
-    v.classList.toggle("active", v.id === `view-${viewName}`);
-  });
-  if (viewName === "map") window.PeaksMap.invalidate();
+function openHikeModalForPeak(peakId, isWinter) {
+  openHikeModal();
+  const p = getPeakById(peakId);
+  if (p) {
+    document.getElementById('hf-title').value = `${p.name} ${isWinter ? 'Winter ' : ''}Hike`;
+    if (isWinter) document.getElementById('hf-date').value = '2026-01-15';
+    addPeakRow(p.id, 'reached', '');
+  }
 }
 
-function addPeakPickerRow(defaultPeakId = PEAKS[0]?.id ?? 1, defaultSeason = "summer") {
-  const container = document.getElementById("selected-peaks-container");
-  const row = document.createElement("div");
-  row.className = "peak-row";
+function closeHikeModal() {
+  document.getElementById('hike-modal').classList.add('hidden');
+}
+
+function addPeakRow(peakId = '', status = 'reached', reason = '') {
+  const container = document.getElementById('hf-peaks-container');
+  const row = document.createElement('div');
+  row.className = 'peak-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded-lg border border-slate-200';
+  const options = PEAKS.map(p => `<option value="${p.id}" ${Number(p.id) === Number(peakId) ? 'selected' : ''}>${p.name} (${p.elevation}')</option>`).join('');
+  const reasons = ['', 'Weather', 'Time', 'Injury', 'Gear', 'Trail Conditions'];
+  const reasonOpts = reasons.map(r => `<option value="${r}" ${r === reason ? 'selected' : ''}>${r || 'Reason...'}</option>`).join('');
+
   row.innerHTML = `
-    <select class="pk-id">${PEAKS.map((p) => `<option value="${p.id}" ${p.id === defaultPeakId ? "selected" : ""}>${p.name}</option>`).join("")}</select>
-    <select class="pk-season">
-      <option value="summer" ${defaultSeason === "summer" ? "selected" : ""}>Summer</option>
-      <option value="winter" ${defaultSeason === "winter" ? "selected" : ""}>Winter</option>
+    <select class="pr-peak sm:col-span-5 px-2 py-1.5 rounded-lg border border-slate-200 text-xs">${options}</select>
+    <select class="pr-status sm:col-span-3 px-2 py-1.5 rounded-lg border border-slate-200 text-xs" onchange="this.nextElementSibling.disabled = (this.value === 'reached')">
+      <option value="reached" ${status === 'reached' ? 'selected' : ''}>Reached</option>
+      <option value="attempted" ${status === 'attempted' ? 'selected' : ''}>Attempted</option>
     </select>
-    <select class="pk-status"><option value="reached">Reached</option><option value="attempted">Attempted</option></select>
-    <input type="text" class="pk-reason" placeholder="Reason (if not reached)" />
-    <button type="button" class="icon-btn" onclick="this.parentElement.remove()">✕</button>
-  `;
+    <select class="pr-reason sm:col-span-3 px-2 py-1.5 rounded-lg border border-slate-200 text-xs disabled:opacity-40" ${status === 'reached' ? 'disabled' : ''}>${reasonOpts}</select>
+    <button type="button" onclick="this.parentElement.remove()" class="sm:col-span-1 text-slate-400 hover:text-red-500 flex justify-center">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>`;
   container.appendChild(row);
+  lucide.createIcons();
 }
 
-function bindEvents() {
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
+async function handleGpxUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  tempGpxFile = file;
+  try {
+    const { totalPoints, coords } = await window.PeaksAPI.parseGpx(file);
+    tempRoute = coords;
+    document.getElementById('hf-gpx-status').textContent = totalPoints
+      ? `Parsed ${totalPoints} GPX points (${coords.length} saved).`
+      : 'No trackpoints found in GPX.';
+  } catch (e) {
+    document.getElementById('hf-gpx-status').textContent = 'Error parsing GPX file.';
+  }
+}
+
+function handlePhotoUpload(event) {
+  tempPhotoFiles = Array.from(event.target.files || []);
+  const box = document.getElementById('hf-photo-previews');
+  box.innerHTML = '';
+  tempPhotoFiles.forEach(file => {
+    const url = URL.createObjectURL(file);
+    const img = document.createElement('img');
+    img.src = url;
+    img.className = 'w-12 h-12 rounded-lg object-cover border border-slate-200';
+    box.appendChild(img);
   });
+}
 
-  document.getElementById("peak-search").addEventListener("input", renderPeaksTable);
+async function saveHike(event) {
+  event.preventDefault();
+  const submitBtn = document.getElementById('hf-submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Saving...';
 
-  document.querySelectorAll("#status-seg .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#status-seg .seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeStatus = btn.dataset.status;
-      renderPeaksTable();
-    });
-  });
+  try {
+    const date = document.getElementById('hf-date').value;
+    const season = isWinterDate(date) ? 'winter' : 'summer';
 
-  document.querySelectorAll("#season-seg .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#season-seg .seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeSeason = btn.dataset.season;
-      renderPeaksTable();
-    });
-  });
-
-  const modal = document.getElementById("log-modal");
-  document.getElementById("open-log-modal").addEventListener("click", () => modal.classList.remove("hidden"));
-  document.getElementById("close-log-modal").addEventListener("click", () => modal.classList.add("hidden"));
-  document.getElementById("cancel-log-modal").addEventListener("click", () => modal.classList.add("hidden"));
-  document.getElementById("add-peak-row").addEventListener("click", () => addPeakPickerRow());
-
-  document.getElementById("log-hike-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const submitBtn = document.getElementById("submit-hike-btn");
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Saving...";
-
-    try {
-      const gpxFile = document.getElementById("gpx-file-input").files[0];
-      let gpx_r2_key = null;
-      let simplified_geojson = null;
-      if (gpxFile) {
-        simplified_geojson = await window.PeaksAPI.parseGpxToGeoJson(gpxFile);
-        gpx_r2_key = await window.PeaksAPI.uploadFile(gpxFile);
-      }
-
-      const photoFiles = document.getElementById("photo-file-input").files;
-      const photos = [];
-      for (const file of photoFiles) {
-        const r2_key = await window.PeaksAPI.uploadFile(file);
-        photos.push({ r2_key, caption: "" });
-      }
-
-      const peaks = Array.from(document.querySelectorAll("#selected-peaks-container .peak-row")).map((row) => ({
-        peak_id: Number(row.querySelector(".pk-id").value),
-        season: row.querySelector(".pk-season").value,
-        status: row.querySelector(".pk-status").value,
-        reason: row.querySelector(".pk-reason").value.trim() || null,
-      }));
-
-      await window.PeaksAPI.saveHike({
-        date: document.getElementById("hike-date").value,
-        title: document.getElementById("hike-title").value.trim(),
-        notes: document.getElementById("hike-notes").value.trim() || null,
-        strava_url: document.getElementById("hike-strava").value.trim() || null,
-        gpx_r2_key,
-        simplified_geojson,
-        peaks,
-        photos,
-      });
-
-      hikes = await window.PeaksAPI.loadHikes();
-      renderAll();
-      e.target.reset();
-      document.getElementById("selected-peaks-container").innerHTML = "";
-      modal.classList.add("hidden");
-    } catch (err) {
-      alert(`Error saving hike: ${err.message}`);
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Save Hike";
+    let gpx_r2_key = null;
+    if (tempGpxFile) {
+      gpx_r2_key = await window.PeaksAPI.uploadFile(tempGpxFile);
     }
-  });
+
+    const photos = [];
+    for (const file of tempPhotoFiles) {
+      const r2_key = await window.PeaksAPI.uploadFile(file);
+      photos.push({ r2_key, caption: '' });
+    }
+
+    const peaks = Array.from(document.querySelectorAll('#hf-peaks-container .peak-row')).map(r => ({
+      peak_id: Number(r.querySelector('.pr-peak').value),
+      season,
+      status: r.querySelector('.pr-status').value,
+      reason: r.querySelector('.pr-status').value === 'attempted' ? (r.querySelector('.pr-reason').value || null) : null
+    }));
+
+    await window.PeaksAPI.createHike({
+      title: document.getElementById('hf-title').value.trim(),
+      date,
+      strava_url: document.getElementById('hf-strava').value.trim() || null,
+      notes: document.getElementById('hf-notes').value.trim() || null,
+      gpx_r2_key,
+      simplified_geojson: tempRoute,
+      peaks,
+      photos
+    });
+
+    hikes = await window.PeaksAPI.loadHikes();
+    closeHikeModal();
+    refreshAll();
+    showToast('Hike saved to Cloudflare!');
+  } catch (err) {
+    showToast(`Error: ${err.message}`);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Save Hike';
+  }
 }
 
-document.addEventListener("DOMContentLoaded", initApp);
+async function deleteHike(id) {
+  if (!confirm('Delete this hike entry?')) return;
+  try {
+    await window.PeaksAPI.deleteHike(id);
+    hikes = await window.PeaksAPI.loadHikes();
+    refreshAll();
+    showToast('Hike deleted.');
+  } catch (err) {
+    showToast(`Error: ${err.message}`);
+  }
+}
+
+function openCsvModal() {
+  document.getElementById('csv-modal').classList.remove('hidden');
+  lucide.createIcons();
+}
+function closeCsvModal() {
+  document.getElementById('csv-modal').classList.add('hidden');
+}
+function downloadCsvTemplate() {
+  const csv = 'Date,Title,Peak,Status,Reason,Distance,Gain,StravaURL,Notes\n2026-08-10,Hunter via Spruceton,Hunter,reached,,7.2,2200,https://strava.com/,Great fire tower views\n';
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'catskill-3500-template.csv';
+  a.click();
+}
+async function importCsvFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  let added = 0;
+
+  for (let i = 1; i < lines.length; i++) {
+    const [date, title, peakName, status, reason, , , stravaUrl, notes] = lines[i].split(',').map(c => c.trim());
+    if (!date || !title) continue;
+    const match = PEAKS.find(p => p.name.toLowerCase() === (peakName || '').toLowerCase());
+    await window.PeaksAPI.createHike({
+      title,
+      date,
+      strava_url: stravaUrl || null,
+      notes: notes || null,
+      gpx_r2_key: null,
+      simplified_geojson: null,
+      peaks: match ? [{
+        peak_id: match.id,
+        season: isWinterDate(date) ? 'winter' : 'summer',
+        status: (status || 'reached').toLowerCase() === 'attempted' ? 'attempted' : 'reached',
+        reason: reason || null
+      }] : [],
+      photos: []
+    });
+    added++;
+  }
+
+  hikes = await window.PeaksAPI.loadHikes();
+  refreshAll();
+  document.getElementById('csv-status').textContent = `Imported ${added} hike(s)!`;
+  showToast(`Imported ${added} hike(s) from CSV!`);
+}
+
+function openLightbox(src) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox').classList.remove('hidden');
+  lucide.createIcons();
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.add('hidden');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function refreshAll() {
+  updateHeaderStats();
+  renderPeaksTable();
+  renderHikesList();
+  if (map) renderMapData();
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  setPeakStatusFilter('all');
+  setSeasonFilter('all');
+  switchTab('peaks');
+  try {
+    [PEAKS, hikes] = await Promise.all([
+      window.PeaksAPI.loadPeaks(),
+      window.PeaksAPI.loadHikes()
+    ]);
+  } catch (err) {
+    console.error(err);
+    showToast('Failed to load data from Cloudflare API.');
+  }
+  refreshAll();
+});

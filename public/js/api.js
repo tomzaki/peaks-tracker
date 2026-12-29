@@ -1,59 +1,54 @@
-// API wrappers for Cloudflare Worker endpoints (D1 + R2)
+// Cloudflare D1 + R2 API layer + client-side GPX parser
 window.PeaksAPI = {
   async loadPeaks() {
-    const res = await fetch("/api/peaks");
+    const res = await fetch('/api/peaks');
     if (!res.ok) throw new Error(`GET /api/peaks failed (${res.status})`);
     return await res.json();
   },
 
   async loadHikes() {
-    const res = await fetch("/api/hikes");
+    const res = await fetch('/api/hikes');
     if (!res.ok) throw new Error(`GET /api/hikes failed (${res.status})`);
     return await res.json();
   },
 
-  async saveHike(payload) {
-    const res = await fetch("/api/hikes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+  async createHike(payload) {
+    const res = await fetch('/api/hikes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error(`POST /api/hikes failed (${res.status})`);
     return await res.json();
   },
 
+  async deleteHike(id) {
+    const res = await fetch(`/api/hikes/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) throw new Error(`DELETE /api/hikes/${id} failed (${res.status})`);
+    return await res.json();
+  },
+
   async uploadFile(file) {
     const formData = new FormData();
-    formData.append("file", file);
-    const res = await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    });
+    formData.append('file', file);
+    const res = await fetch('/api/upload', { method: 'POST', body: formData });
     if (!res.ok) throw new Error(`POST /api/upload failed (${res.status})`);
     const data = await res.json();
     return data.key;
   },
 
-  // Parse a Garmin .gpx file in the browser into a lightweight GeoJSON LineString
-  async parseGpxToGeoJson(file) {
+  // Parses a Garmin .gpx file into [[lat, lng], ...] for Leaflet polyline
+  async parseGpx(file) {
     const text = await file.text();
-    const xml = new DOMParser().parseFromString(text, "application/xml");
-    const trkpts = Array.from(xml.querySelectorAll("trkpt"));
-    if (trkpts.length === 0) return null;
-
-    // Downsample slightly so GeoJSON stays compact in D1
-    const step = Math.max(1, Math.floor(trkpts.length / 400));
-    const coords = [];
-    for (let i = 0; i < trkpts.length; i += step) {
-      const lat = parseFloat(trkpts[i].getAttribute("lat"));
-      const lon = parseFloat(trkpts[i].getAttribute("lon"));
-      if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-        coords.push([lon, lat]);
-      }
-    }
-    return {
-      type: "LineString",
-      coordinates: coords,
-    };
-  },
+    const xml = new DOMParser().parseFromString(text, 'text/xml');
+    const trkpts = Array.from(xml.querySelectorAll('trkpt'));
+    if (!trkpts.length) return { totalPoints: 0, coords: null };
+    const step = Math.max(1, Math.floor(trkpts.length / 300));
+    const coords = trkpts
+      .filter((_, i) => i % step === 0 || i === trkpts.length - 1)
+      .map(pt => [parseFloat(pt.getAttribute('lat')), parseFloat(pt.getAttribute('lon'))]);
+    return { totalPoints: trkpts.length, coords };
+  }
 };
