@@ -161,31 +161,48 @@ function resetMapSelection() {
 }
 
 window.zoomToHikeRoute = function(hikeId) {
-  const hike = hikes.find(h => h.id === hikeId);
+  const hike = hikes.find(h => String(h.id) === String(hikeId));
   if (!hike || !hike.simplified_geojson) return;
+
+  let routeCoords = null;
+  try {
+    const parsed = typeof hike.simplified_geojson === 'string'
+      ? JSON.parse(hike.simplified_geojson)
+      : hike.simplified_geojson;
+
+    // Support both [[lat, lng], ...] and GeoJSON LineString
+    if (Array.isArray(parsed)) {
+      routeCoords = parsed;
+    } else if (parsed && parsed.type === 'LineString' && Array.isArray(parsed.coordinates)) {
+      routeCoords = parsed.coordinates.map(([lon, lat]) => [lat, lon]);
+    }
+  } catch (e) {
+    console.error('Could not parse route data:', e);
+    return;
+  }
+
+  if (!routeCoords || !routeCoords.length) return;
 
   // Switch to the Map tab
   switchTab('map');
 
   // Give Leaflet a moment to unhide & resize before fitting bounds
   setTimeout(() => {
-    try {
-      const geojson = typeof hike.simplified_geojson === 'string'
-        ? JSON.parse(hike.simplified_geojson)
-        : hike.simplified_geojson;
-      const layer = L.geoJSON(geojson);
-      const bounds = layer.getBounds();
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
-      }
-      // Highlight the route temporarily
-      const highlight = L.geoJSON(geojson, {
-        style: { color: '#0ea5e9', weight: 6, opacity: 0.9 }
-      }).addTo(map);
-      setTimeout(() => map.removeLayer(highlight), 3500);
-    } catch (e) {
-      console.error('Could not zoom to route:', e);
+    if (!map) return;
+    const bounds = L.latLngBounds(routeCoords);
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
     }
+
+    // Highlight the route temporarily
+    const highlight = L.polyline(routeCoords, {
+      color: '#0ea5e9',
+      weight: 6,
+      opacity: 0.9
+    }).addTo(map);
+    setTimeout(() => {
+      if (map) map.removeLayer(highlight);
+    }, 3500);
   }, 150);
 };
 
