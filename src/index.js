@@ -3,6 +3,14 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
+    // Public GET requests are always allowed (viewing peaks, hikes, map, media)
+    if (pathname.startsWith('/api/') && request.method !== 'GET') {
+      const token = request.headers.get('X-Admin-Key');
+      if (!env.ADMIN_PASSWORD || token !== env.ADMIN_PASSWORD) {
+        return Response.json({ error: 'Unauthorized: admin access required' }, { status: 401 });
+      }
+    }
+
     // GET /api/peaks
     if (request.method === 'GET' && pathname === '/api/peaks') {
       const { results } = await env.DB.prepare(

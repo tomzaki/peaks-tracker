@@ -21,7 +21,7 @@ window.PeaksAPI = {
   async createHiker(firstname, lastname = '') {
     const res = await fetch('/api/hikers', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ firstname, lastname })
     });
     if (!res.ok) throw new Error(`POST /api/hikers failed (${res.status})`);
@@ -31,7 +31,7 @@ window.PeaksAPI = {
   async updateHiker(id, firstname, lastname) {
     const res = await fetch(`/api/hikers/${id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ firstname, lastname })
     });
     if (!res.ok) throw new Error('Failed to update hiker');
@@ -39,7 +39,10 @@ window.PeaksAPI = {
   },
 
   async deleteHiker(id) {
-    const res = await fetch(`/api/hikers/${id}`, { method: 'DELETE' });
+    const res = await fetch(`/api/hikers/${id}`, { 
+      method: 'DELETE',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' })
+    });
     if (!res.ok) throw new Error('Failed to delete hiker');
     return res.json();
   },
@@ -47,7 +50,7 @@ window.PeaksAPI = {
   async createHike(payload) {
     const res = await fetch('/api/hikes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error(`POST /api/hikes failed (${res.status})`);
@@ -57,7 +60,7 @@ window.PeaksAPI = {
   async updateHike(id, payload) {
     const res = await fetch(`/api/hikes/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error(`PUT /api/hikes/${id} failed (${res.status})`);
@@ -66,7 +69,8 @@ window.PeaksAPI = {
 
   async deleteHike(id) {
     const res = await fetch(`/api/hikes/${encodeURIComponent(id)}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' })
     });
     if (!res.ok) throw new Error(`DELETE /api/hikes/${id} failed (${res.status})`);
     return await res.json();
@@ -75,14 +79,20 @@ window.PeaksAPI = {
   async uploadFile(file) {
     const formData = new FormData();
     formData.append('file', file);
-    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+    const res = await fetch('/api/upload', { 
+      method: 'POST', 
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: formData });
     if (!res.ok) throw new Error(`POST /api/upload failed (${res.status})`);
     const data = await res.json();
     return data.key;
   },
 
   async deletePhoto(id) {
-    const res = await fetch(`/api/photos/${id}`, { method: 'DELETE' });
+    const res = await fetch(`/api/photos/${id}`, { 
+      method: 'DELETE',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' })
+    });
     if (!res.ok) throw new Error('Failed to delete photo');
     return res.json();
   },
@@ -100,3 +110,8 @@ window.PeaksAPI = {
     return { totalPoints: trkpts.length, coords };
   }
 };
+
+function getAuthHeaders(extra = {}) {
+  const key = localStorage.getItem('peaks_admin_key') || '';
+  return key ? { ...extra, 'X-Admin-Key': key } : extra;
+}

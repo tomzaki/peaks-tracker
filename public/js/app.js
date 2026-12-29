@@ -971,3 +971,32 @@ window.removeExistingPhoto = async function(hikeId, photoId) {
     showToast(`Delete failed: ${err.message}`);
   }
 };
+
+function isAdminUnlocked() {
+  return Boolean(localStorage.getItem('peaks_admin_key'));
+}
+
+function updateAdminUI() {
+  const unlocked = isAdminUnlocked();
+  const btn = document.getElementById('admin-toggle-btn');
+  if (btn) {
+    btn.textContent = unlocked ? '🔓' : '🔒';
+  }
+  // Optional: hide/show edit buttons with class="admin-only"
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.classList.toggle('hidden', !unlocked);
+  });
+}
+
+window.toggleAdminMode = function() {
+  if (isAdminUnlocked()) {
+    localStorage.removeItem('peaks_admin_key');
+    showToast('Editing locked (read-only mode).');
+  } else {
+    const key = prompt('Enter admin password:');
+    if (!key) return;
+    localStorage.setItem('peaks_admin_key', key);
+    showToast('Editing unlocked.');
+  }
+  updateAdminUI();
+};
