@@ -104,12 +104,12 @@ window.PeaksAPI = {
     return await res.json();
   },
 
-  async uploadFile(file) {
+  async uploadFile(file, customKey = null) {
     const formData = new FormData();
     formData.append('file', file);
+    if (customKey) formData.append('key', customKey);
     const res = await fetch('/api/upload', {
       method: 'POST',
-      // Do NOT set Content-Type here — browser sets multipart/form-data + boundary
       headers: getAuthHeaders(),
       body: formData
     });

@@ -329,6 +329,10 @@ function renderPeaksTable() {
   lucide.createIcons();
 }
 
+function getThumbKey(r2Key) {
+  return r2Key.endsWith('.webp') ? r2Key.replace(/\.webp$/, '_thumb.webp') : r2Key;
+}
+
 function renderHikesList() {
   const q = (document.getElementById('hike-search').value || '').trim().toLowerCase();
   const sorted = [...hikes].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -391,8 +395,12 @@ function renderHikesList() {
     const photosHtml = (h.photos && h.photos.length)
       ? `<div class="flex flex-wrap gap-2 mt-3">
           ${h.photos.map(ph => {
-            const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
-            return `<img src="${url}" loading="lazy" onclick="openLightbox('${url}')" alt="${ph.caption || h.title}" class="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-pointer hover:opacity-90 transition" />`;
+            const fullUrl = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+            const thumbUrl = `/api/media/${encodeURIComponent(getThumbKey(ph.r2_key))}`;
+            return `<img src="${thumbUrl}" loading="lazy" onclick="openLightbox('${fullUrl}')" alt="${ph.caption || h.title}" class="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-pointer hover:opacity-90 transition" />`;
+            // $$$rewrite for thumbanil support -- old code below 
+            //const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+            //return `<img src="${url}" loading="lazy" onclick="openLightbox('${url}')" alt="${ph.caption || h.title}" class="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-pointer hover:opacity-90 transition" />`;
           }).join('')}
         </div>`
       : '';
@@ -631,6 +639,7 @@ async function saveHike(event) {
 
     const uploadedPhotos = [];
     for (const file of tempPhotoFiles) {
+      // 1. Read EXIF GPS from the ORIGINAL file before canvas strips it
       let lat = null;
       let lng = null;
       if (window.exifr) {
@@ -645,7 +654,21 @@ async function saveHike(event) {
         }
       }
 
-      const key = await window.PeaksAPI.uploadFile(file);
+      // 2. Generate 1600px full WebP and 400px thumbnail WebP
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      const fullBlob = await compressImageToWebP(file, 1600, 0.8);
+      const thumbBlob = await compressImageToWebP(file, 400, 0.75);
+
+      const fullFile = new File([fullBlob], `${baseName}.webp`, { type: 'image/webp' });
+      const key = await window.PeaksAPI.uploadFile(fullFile);
+
+      // Upload thumbnail right next to it using the exact same key prefix
+      const thumbKey = key.replace(/\.webp$/, '_thumb.webp');
+      await window.PeaksAPI.uploadFile(
+        new File([thumbBlob], `${baseName}_thumb.webp`, { type: 'image/webp' }),
+        thumbKey
+      );
+
       uploadedPhotos.push({ r2_key: key, caption: null, lat, lng });
     }
 
@@ -1035,15 +1058,26 @@ function renderExistingPhotos(hike) {
   }
 
   container.innerHTML = photos.map(ph => {
-    const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+    const fullUrl = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+    const thumbUrl = `/api/media/${encodeURIComponent(getThumbKey(ph.r2_key))}`;
     return `
       <div class="relative group w-16 h-16" data-photo-id="${ph.id}">
-        <img src="${url}" alt="${ph.caption || ''}" class="w-16 h-16 object-cover rounded-lg border border-slate-200" />
+        <img src="${thumbUrl}" loading="lazy" onclick="openLightbox('${fullUrl}')" alt="${ph.caption || ''}" class="w-16 h-16 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90 transition" />
         <button type="button" onclick="removeExistingPhoto('${hike.id}', '${ph.id}')" title="Delete photo"
           class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow hover:bg-rose-700 transition">
           ✕
         </button>
       </div>`;
+    // $$$rewrite for thumbanil support -- old code below 
+    //const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+    //return `
+    //  <div class="relative group w-16 h-16" data-photo-id="${ph.id}">
+    //    <img src="${url}" alt="${ph.caption || ''}" class="w-16 h-16 object-cover rounded-lg border border-slate-200" />
+    //    <button type="button" onclick="removeExistingPhoto('${hike.id}', '${ph.id}')" title="Delete photo"
+    //      class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow hover:bg-rose-700 transition">
+    //      ✕
+    //    </button>
+    //  </div>`;
   }).join('');
 }
 
@@ -1104,3 +1138,34 @@ window.toggleAdminMode = async function() {
     showToast('Could not verify password right now.');
   }
 };
+
+async function compressImageToWebP(fileOrBlob, maxDim = 1600, quality = 0.8) {
+  const bitmap = await createImageBitmap(fileOrBlob);
+  let { width, height } = bitmap;
+
+  if (width > maxDim || height > maxDim) {
+    if (width >= height) {
+      height = Math.round((height * maxDim) / width);
+      width = maxDim;
+    } else {
+      width = Math.round((width * maxDim) / height);
+      height = maxDim;
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+
+  return await new Promise((resolve, reject) => {
+    canvas.toBlob(
+      blob => (blob ? resolve(blob) : reject(new Error('Canvas WebP export failed'))),
+      'image/webp',
+      quality
+    );
+  });
+}
+

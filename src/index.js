@@ -190,7 +190,8 @@ export default {
       const formData = await request.formData();
       const file = formData.get('file');
       if (!file) return Response.json({ error: 'No file provided' }, { status: 400 });
-      const key = `${crypto.randomUUID()}-${file.name}`;
+      const customKey = formData.get('key');
+      const key = customKey ? String(customKey) : `${crypto.randomUUID()}-${file.name}`;
       await env.MEDIA_BUCKET.put(key, file.stream(), {
         httpMetadata: { contentType: file.type }
       });
@@ -244,7 +245,22 @@ export default {
       return Response.json({ deleted: true });
     }
 
+    // PUT /api/photos/:id/key — replace r2_key after optimizing an existing photo
+    if (request.method === 'PUT' && pathname.startsWith('/api/photos/') && pathname.endsWith('/key')) {
+      const id = pathname.split('/')[3];
+      const { r2_key: newKey } = await request.json();
+      const old = await env.DB.prepare('SELECT r2_key FROM photos WHERE id = ?').bind(id).first();
+      if (!old) return Response.json({ error: 'Photo not found' }, { status: 404 });
+
+      await env.DB.prepare('UPDATE photos SET r2_key = ? WHERE id = ?').bind(newKey, id).run();
+      if (old.r2_key && old.r2_key !== newKey && env.MEDIA_BUCKET) {
+        await env.MEDIA_BUCKET.delete(old.r2_key);
+      }
+      return Response.json({ ok: true, id, r2_key: newKey });
+    }
+
     // Fallback to static assets
     return env.ASSETS.fetch(request);
-  }
+    
+  }  
 };

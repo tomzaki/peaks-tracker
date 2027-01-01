@@ -206,6 +206,10 @@ window.zoomToHikeRoute = function(hikeId) {
   }, 150);
 };
 
+function getThumbKey(r2Key) {
+  return r2Key.endsWith('.webp') ? r2Key.replace(/\.webp$/, '_thumb.webp') : r2Key;
+}
+
 function openMapPanel(peakId) {
   const p = getPeakById(peakId);
   if (!p) return;
@@ -250,13 +254,14 @@ function openMapPanel(peakId) {
       const thumbs = (h.photos && h.photos.length)
         ? `<div class="flex flex-wrap gap-1.5 mt-2">
             ${h.photos.map(ph => {
-              const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+              const fullUrl = `/api/media/${encodeURIComponent(ph.r2_key)}`;
+              const thumbUrl = `/api/media/${encodeURIComponent(getThumbKey(ph.r2_key))}`;
               const hasGps = ph.lat != null && ph.lng != null;
               const hoverAttrs = hasGps
                 ? `onmouseenter="showPhotoMarker(${ph.lat}, ${ph.lng})" onmouseleave="hidePhotoMarker()"`
                 : '';
               const titleAttr = hasGps ? 'Hover to locate on map' : 'No GPS data in photo';
-              return `<img src="${url}" loading="lazy" ${hoverAttrs} title="${titleAttr}" onclick="openLightbox('${url}')" alt="${h.title}" class="w-12 h-12 object-cover rounded-lg border ${hasGps ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'} cursor-pointer hover:opacity-90 transition" />`;
+              return `<img src="${thumbUrl}" loading="lazy" ${hoverAttrs} title="${titleAttr}" onclick="openLightbox('${fullUrl}')" alt="${h.title}" class="w-12 h-12 object-cover rounded-lg border ${hasGps ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'} cursor-pointer hover:opacity-90 transition" />`;
             }).join('')}
           </div>`
         : '';
