@@ -6,7 +6,6 @@ let selectedHikerIds = new Set();
 
 let currentTab = 'peaks';
 let peakStatusFilter = 'all';
-let seasonFilter = 'all';
 
 // Modal temp state
 let tempGpxFile = null;
@@ -191,16 +190,6 @@ function setPeakStatusFilter(val) {
   renderPeaksTable();
 }
 
-function setSeasonFilter(val) {
-  seasonFilter = val;
-  document.querySelectorAll('.season-filter-btn').forEach(b => {
-    b.className = b.dataset.season === val
-      ? 'season-filter-btn px-3 py-1.5 rounded-lg bg-white text-forest-800 shadow-sm transition'
-      : 'season-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
-  });
-  renderPeaksTable();
-}
-
 function viewHikesForPeak(peakName) {
   switchTab('hikes');
   const searchInput = document.getElementById('hike-search');
@@ -258,10 +247,6 @@ function renderPeaksTable() {
     if (peakStatusFilter === 'remaining' && (anyDone || isInaccessible)) return;
     if (peakStatusFilter === 'patch_remaining' && (patchComplete || isInaccessible)) return;
     if (peakStatusFilter === 'req4' && !p.is_winter_four) return;
-
-    // Optional season filter
-    if (seasonFilter === 'summer' && !s.summerDone) return;
-    if (seasonFilter === 'winter' && !s.winterDone) return;
 
     // Compact 4-season icon strip
     const seasonsStrip = `
@@ -1042,7 +1027,6 @@ window.removeHiker = async function(id) {
 window.addEventListener('DOMContentLoaded', async () => {
   updateAdminUI();
   setPeakStatusFilter('all');
-  setSeasonFilter('all');
   switchTab('peaks');
   try {
     [PEAKS, hikes, HIKERS] = await Promise.all([
