@@ -39,14 +39,6 @@ body {
   box-shadow: 0 0 0 3px #38bdf8, 0 2px 8px rgba(0,0,0,0.4);
 }
 
-/* Leaflet container sizing */
-#map {
-  height: calc(100vh - 68px);
-  min-height: 520px;
-  width: 100%;
-  z-index: 1;
-}
-
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -70,11 +62,65 @@ body:not(.admin-unlocked) .admin-only {
   --header-height: 64px;
 }
 
-/* Sticky table header pinned right under the sticky top navbar */
-.peaks-table-sticky thead th {
-  position: sticky;
-  top: var(--header-height);
-  z-index: 30;
-  background-color: #2d5a43; /* matches bg-forest-700 */
-  box-shadow: 0 1px 0 rgba(20, 40, 32, 0.4);
+/* Custom Map Marker Styling */
+.peak-marker {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 700;
+  font-size: 10px;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.peak-marker:hover,
+.peak-marker.active {
+  transform: scale(1.3);
+  z-index: 1000 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.peak-marker.gold-ring {
+  border: 2.5px solid #fbbf24;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Leaflet container sizing synced to dynamic header height */
+#map {
+  height: calc(100dvh - var(--header-height, 68px));
+  min-height: 420px;
+  width: 100%;
+  z-index: 1;
+}
+
+/* Hide scrollbars on horizontal pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Desktop-only sticky table header floating 20px below navbar with top gap mask */
+@media (min-width: 1024px) {
+  .peaks-table-sticky thead th {
+    position: sticky;
+    top: calc(var(--header-height, 64px) + 20px);
+    z-index: 30;
+    background-color: #2d5a43; /* matches bg-forest-700 */
+    box-shadow: 0 1px 0 rgba(20, 40, 32, 0.4);
+  }
+
+  .peaks-table-sticky thead th::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 20px;
+    background-color: #f4f6f4;
+    pointer-events: none;
+  }
 }

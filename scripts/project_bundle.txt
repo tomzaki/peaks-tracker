@@ -168,7 +168,7 @@ export async function onRequestPost(context) {
 <body class="min-h-screen flex flex-col">
 
   <!-- ==================== TOP NAVIGATION BAR ==================== -->
-  <header class="topo-bg text-white shadow-lg sticky top-0 z-40">
+  <header id="site-header" class="topo-bg text-white shadow-lg sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 py-3">
         <!-- Brand -->
@@ -182,17 +182,18 @@ export async function onRequestPost(context) {
           </div>
         </div>
 
-        <!-- Centered Tab Navigation -->
-        <nav class="order-3 lg:order-2 w-full lg:w-auto flex items-center justify-center gap-1 border-t border-white/10 pt-2 lg:border-t-0 lg:pt-0">
-          <button data-tab="peaks" onclick="switchTab('peaks')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl border border-transparent transition flex items-center gap-2">
+        <!-- Centered Sliding Pill Navigation -->
+        <nav id="header-nav" class="order-3 lg:order-2 relative inline-flex items-center p-1 rounded-full bg-forest-900/50 border border-white/10 w-full lg:w-auto justify-center">
+          <div id="nav-pill-indicator" class="absolute top-1 bottom-1 left-1 rounded-full bg-white/15 border border-white/20 shadow-sm transition-all duration-300 ease-out pointer-events-none"></div>
+          <button data-tab="peaks" onclick="switchTab('peaks')" class="tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="list-checks" class="w-4 h-4"></i>
             <span>Peaks List</span>
           </button>
-          <button data-tab="hikes" onclick="switchTab('hikes')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl border border-transparent transition flex items-center gap-2">
+          <button data-tab="hikes" onclick="switchTab('hikes')" class="tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="route" class="w-4 h-4"></i>
             <span>Hike Reports</span>
           </button>
-          <button data-tab="map" onclick="switchTab('map')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl border border-transparent transition flex items-center gap-2">
+          <button data-tab="map" onclick="switchTab('map')" class="tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="map" class="w-4 h-4"></i>
             <span>Interactive Map</span>
           </button>
@@ -200,19 +201,47 @@ export async function onRequestPost(context) {
 
         <!-- Primary Action Buttons -->
         <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
-          <button onclick="openCsvModal()" class="admin-only px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">Import CSV</span>
+          <button onclick="openHikeModal()" class="admin-only px-3 py-1.5 rounded-xl bg-forest-600/80 hover:bg-forest-600 border border-emerald-400/30 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition whitespace-nowrap">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-white/15 border border-white/20">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </span>
+            <span>Log Hike</span>
           </button>
-          <button onclick="openHikeModal()" class="admin-only px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-forest-900 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md shadow-emerald-950/30 transition">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Log Hike / Attempt</span>
-          </button>
+
+          <!-- Admin Tools Dropdown -->
+          <div class="admin-only relative" id="admin-menu-wrapper">
+            <button type="button" id="admin-menu-btn" onclick="toggleAdminMenu(event)" title="Admin tools"
+              class="h-9 px-3 rounded-xl border border-white/20 text-white/90 hover:bg-white/10 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition whitespace-nowrap">
+              <i data-lucide="wrench" class="w-4 h-4 text-emerald-200"></i>
+              <span class="hidden sm:inline">Tools</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-white/60"></i>
+            </button>
+
+            <div id="admin-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-slate-700">
+              <button type="button" onclick="closeAdminMenu(); openHikersModal();"
+                class="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-forest-50 hover:text-forest-800 flex items-center gap-2.5 transition">
+                <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
+                <span>Manage Hikers</span>
+              </button>
+              <button type="button" onclick="closeAdminMenu(); openCsvModal();"
+                class="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-forest-50 hover:text-forest-800 flex items-center gap-2.5 transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-slate-400"></i>
+                <span>Import CSV</span>
+              </button>
+              <button type="button" onclick="closeAdminMenu(); openGpxMergeModal();"
+                class="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-forest-50 hover:text-forest-800 flex items-center gap-2.5 transition">
+                <i data-lucide="git-merge" class="w-4 h-4 text-slate-400"></i>
+                <span>Merge GPX Files</span>
+              </button>
+            </div>
+          </div>
+
           <button type="button" id="admin-toggle-btn" onclick="toggleAdminMode()" title="Editing locked (click to unlock)"
             class="w-9 h-9 rounded-xl border border-white/20 text-white/90 hover:bg-white/10 flex items-center justify-center transition">
             <i data-lucide="lock" class="w-4 h-4 text-white/80"></i>
           </button>
         </div>
+
       </div>
     </div>
   </header>
@@ -223,58 +252,58 @@ export async function onRequestPost(context) {
     <!-- VIEW 1: PEAKS LIST -->
     <section id="view-peaks" class="tab-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 h-[116px] flex flex-col">
+          <div class="h-4 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Required for Patch</span>
-            <i data-lucide="sun" class="w-4 h-4 text-emerald-600"></i>
+            <i data-lucide="sun" class="w-4 h-4 text-emerald-600 shrink-0"></i>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="card-summer-pct" class="text-2xl font-extrabold text-forest-800">0%</span>
-            <span id="card-summer-count" class="text-sm text-slate-500">0 / 35 Summer</span>
+          <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
+            <span id="card-summer-pct" class="text-2xl font-extrabold text-forest-800 leading-none">0%</span>
+            <span id="card-summer-count" class="text-sm text-slate-500 truncate">0 / 35 Summer</span>
           </div>
-          <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+          <div class="mt-auto w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div id="bar-summer" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 h-[116px] flex flex-col">
+          <div class="h-4 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Winter Round</span>
-            <i data-lucide="snowflake" class="w-4 h-4 text-sky-500"></i>
+            <i data-lucide="snowflake" class="w-4 h-4 text-sky-500 shrink-0"></i>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="card-winter-pct" class="text-2xl font-extrabold text-forest-800">0%</span>
-            <span id="card-winter-count" class="text-sm text-slate-500">0 / 35 Winter</span>
+          <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
+            <span id="card-winter-pct" class="text-2xl font-extrabold text-forest-800 leading-none">0%</span>
+            <span id="card-winter-count" class="text-sm text-slate-500 truncate">0 / 35 Winter</span>
           </div>
-          <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+          <div class="mt-auto w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div id="bar-winter" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 h-[116px] flex flex-col">
+          <div class="h-4 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Required Winter 4</span>
-            <i data-lucide="award" class="w-4 h-4 text-amber-500"></i>
+            <i data-lucide="award" class="w-4 h-4 text-amber-500 shrink-0"></i>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="card-req4-count" class="text-2xl font-extrabold text-forest-800">0 / 4</span>
-            <span class="text-xs text-slate-500">Slide, Blackhead, Balsam, Panther</span>
+          <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
+            <span id="card-req4-count" class="text-2xl font-extrabold text-forest-800 leading-none shrink-0">0 / 4</span>
+            <span class="text-xs text-slate-500 truncate" title="Slide, Blackhead, Balsam, Panther">Slide, Blackhead, Balsam, Panther</span>
           </div>
-          <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+          <div class="mt-auto w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div id="bar-req4" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 h-[116px] flex flex-col">
+          <div class="h-4 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Combined Entries</span>
-            <i data-lucide="layers" class="w-4 h-4 text-forest-700"></i>
+            <i data-lucide="layers" class="w-4 h-4 text-forest-700 shrink-0"></i>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="card-entries-done" class="text-2xl font-extrabold text-forest-800">0 / 70</span>
-            <span class="text-xs text-slate-500">Summer + Winter</span>
+          <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
+            <span id="card-entries-done" class="text-2xl font-extrabold text-forest-800 leading-none">0 / 70</span>
+            <span class="text-xs text-slate-500 truncate">Summer + Winter</span>
           </div>
-          <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
+          <div class="mt-auto w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div id="bar-total" class="h-full bg-forest-700 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
@@ -300,12 +329,12 @@ export async function onRequestPost(context) {
       </div>
 
       <!-- Peaks Table -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/80">
+        <div class="overflow-x-auto lg:overflow-visible">
+          <table class="peaks-table-sticky w-full text-left border-collapse">
             <thead class="bg-forest-700 text-white border-b border-forest-800/40">
               <tr class="text-left text-xs font-bold uppercase tracking-wider text-white/95 select-none">
-                <th onclick="sortPeaksBy('name')" class="py-3.5 pl-5 pr-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('name')" class="py-3.5 pl-5 pr-3 rounded-tl-xl cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Peak <span id="sort-icon-name" class="ml-1 text-white/40"></span>
                 </th>
                 <th onclick="sortPeaksBy('seasons')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
@@ -326,7 +355,7 @@ export async function onRequestPost(context) {
                 <th onclick="sortPeaksBy('attempts')" class="py-3.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Attempts <span id="sort-icon-attempts" class="ml-1 text-white/40"></span>
                 </th>
-                <th class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">Actions</th>
+                <th class="py-3.5 pl-3 pr-5 rounded-tr-xl text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody id="peaks-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -338,55 +367,57 @@ export async function onRequestPost(context) {
     <!-- VIEW 2: HIKES & ATTEMPTS -->
     <section id="view-hikes" class="tab-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-      <!-- Stats Cards Row (locked to exact same height as Peaks tab) -->
+      <!-- Stats Cards Row (locked to exact same height & number position as Peaks tab) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <!-- Card 1: Total Hikes + Partners -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 h-[116px] flex flex-col">
+          <div class="h-4 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Total Hikes</span>
-            <i data-lucide="footprints" class="w-4 h-4 text-emerald-600"></i>
+            <i data-lucide="route" class="w-4 h-4 text-emerald-600 shrink-0"></i>
           </div>
-          <div class="flex items-baseline gap-2">
-            <span id="hk-stat-total" class="text-2xl font-extrabold text-forest-800">0</span>
-            <span id="hk-stat-partners" class="text-sm text-slate-500">0 partners</span>
+          <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
+            <span id="hk-stat-total" class="text-2xl font-extrabold text-forest-800 leading-none">0</span>
+            <span id="hk-stat-partners" class="text-sm text-slate-500 truncate">0 partners</span>
           </div>
-          <div id="hk-stat-solo" class="text-xs text-slate-500">0 group · 0 solo</div>
+          <div id="hk-stat-solo" class="mt-auto text-xs text-slate-500 leading-none">0 group · 0 solo</div>
         </div>
 
         <!-- Card 2: Distance -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 h-[116px] flex flex-col">
+          <div class="h-4 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Distance</span>
-            <i data-lucide="route" class="w-4 h-4 text-sky-500"></i>
+            <i data-lucide="footprints" class="w-4 h-4 text-sky-500 shrink-0"></i>
           </div>
-          <div class="flex items-baseline gap-2">
-            <span id="hk-stat-dist-total" class="text-2xl font-extrabold text-forest-800">0</span>
-            <span class="text-sm text-slate-500">miles logged</span>
+          <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
+            <span id="hk-stat-dist-total" class="text-2xl font-extrabold text-forest-800 leading-none">0</span>
+            <span class="text-sm text-slate-500 truncate">miles logged</span>
           </div>
-          <div id="hk-stat-dist-mmm" class="text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
+          <div id="hk-stat-dist-mmm" class="mt-auto text-xs text-slate-500 font-mono leading-none">Min — · Avg — · Max —</div>
         </div>
 
         <!-- Card 3: Elevation Gain -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 h-[116px] flex flex-col">
+          <div class="h-4 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Elevation Gain</span>
-            <i data-lucide="trending-up" class="w-4 h-4 text-amber-500"></i>
+            <i data-lucide="trending-up" class="w-4 h-4 text-amber-500 shrink-0"></i>
           </div>
-          <div class="flex items-baseline gap-2">
-            <span id="hk-stat-elev-total" class="text-2xl font-extrabold text-forest-800">0</span>
-            <span class="text-sm text-slate-500">ft climbed</span>
+          <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
+            <span id="hk-stat-elev-total" class="text-2xl font-extrabold text-forest-800 leading-none">0</span>
+            <span class="text-sm text-slate-500 truncate">ft climbed</span>
           </div>
-          <div id="hk-stat-elev-mmm" class="text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
+          <div id="hk-stat-elev-mmm" class="mt-auto text-xs text-slate-500 font-mono leading-none">Min — · Avg — · Max —</div>
         </div>
 
-        <!-- Card 4: Hikes by Season (pill-matched bar + icon/count row) -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        <!-- Card 4: Hikes by Season -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 h-[116px] flex flex-col">
+          <div class="h-4 flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Hikes by Season</span>
-            <i data-lucide="pie-chart" class="w-4 h-4 text-forest-700"></i>
+            <i data-lucide="pie-chart" class="w-4 h-4 text-forest-700 shrink-0"></i>
           </div>
-          <div id="hk-stat-seasons-bar" class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex gap-px"></div>
-          <div id="hk-stat-seasons-legend" class="grid grid-cols-4 gap-1"></div>
+          <div class="mt-2 h-8 flex items-center">
+            <div id="hk-stat-seasons-bar" class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex gap-px"></div>
+          </div>
+          <div id="hk-stat-seasons-legend" class="mt-auto grid grid-cols-4 gap-1"></div>
         </div>
       </div>
 
@@ -400,12 +431,6 @@ export async function onRequestPost(context) {
 
         <div class="flex items-center gap-2 flex-wrap">
           <div id="hike-hiker-slicer" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70"></div>
-
-          <button type="button" onclick="openHikersModal()"
-            class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-forest-50 hover:border-forest-300 hover:text-forest-800 shadow-sm transition whitespace-nowrap shrink-0">
-            <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i>
-            Manage Hikers
-          </button>
         </div>
       </div>
 
@@ -623,23 +648,77 @@ export async function onRequestPost(context) {
   
   <!-- ==================== EDIT HIKER MODAL ==================== -->
   <div id="hikers-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
-    <div class="flex items-center justify-between">
-      <h3 class="text-base font-bold text-forest-800">Manage Hikers</h3>
-      <button type="button" onclick="closeHikersModal()" class="text-slate-400 hover:text-slate-600">✕</button>
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-forest-800">Manage Hikers</h3>
+        <button type="button" onclick="closeHikersModal()" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <form onsubmit="addHikerFromModal(event)" class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-200">
+        <input id="hm-new-hiker" type="text" placeholder="Add new hiker (e.g. Jane Doe)..."
+          class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500/30 focus:border-forest-600" />
+        <button type="submit"
+          class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          Add
+        </button>
+      </form>
+      <div id="hikers-manage-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
     </div>
-    <form onsubmit="addHikerFromModal(event)" class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-200">
-      <input id="hm-new-hiker" type="text" placeholder="Add new hiker (e.g. Jane Doe)..."
-        class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500/30 focus:border-forest-600" />
-      <button type="submit"
-        class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-semibold transition whitespace-nowrap">
-        <i data-lucide="user-plus" class="w-4 h-4"></i>
-        Add
-      </button>
-    </form>
-    <div id="hikers-manage-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
   </div>
-</div>
+
+  <!-- ==================== MERGE GPX MODAL ==================== -->
+  <div id="gpx-merge-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-animate bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 bg-forest-800 text-white flex items-center justify-between">
+        <h2 class="text-lg font-bold flex items-center gap-2">
+          <i data-lucide="git-merge" class="w-5 h-5 text-emerald-300"></i>
+          Merge GPX Files
+        </h2>
+        <button type="button" onclick="closeGpxMergeModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-600">
+          Combine two GPX recordings into a single file. Each file's track is kept as its own <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono text-forest-800">&lt;trkseg&gt;</code> so no straight line is drawn between segments.
+        </p>
+
+        <div class="space-y-3">
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">GPX File 1 *</label>
+            <input id="gpx-merge-file-1" type="file" accept=".gpx"
+              class="text-xs w-full text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-forest-100 file:text-forest-800 hover:file:bg-emerald-100 cursor-pointer" />
+          </div>
+
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">GPX File 2 *</label>
+            <input id="gpx-merge-file-2" type="file" accept=".gpx"
+              class="text-xs w-full text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-forest-100 file:text-forest-800 hover:file:bg-emerald-100 cursor-pointer" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Output Filename</label>
+            <input id="gpx-merge-filename" type="text" value="merged-hike.gpx" placeholder="e.g., escarpment-backpack.gpx"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
+          </div>
+        </div>
+
+        <p id="gpx-merge-status" class="text-xs text-slate-500"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeGpxMergeModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button type="button" onclick="mergeAndDownloadGpx()"
+            class="px-4 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Merge &amp; Download
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== PHOTO LIGHTBOX ==================== -->
   <div id="lightbox" class="hidden fixed inset-0 z-[1000] bg-black/90 flex items-center justify-center p-4" onclick="closeLightbox()">
@@ -731,6 +810,19 @@ body {
 
 body:not(.admin-unlocked) .admin-only {
   display: none !important;
+}
+
+:root {
+  --header-height: 64px;
+}
+
+/* Sticky table header pinned right under the sticky top navbar */
+.peaks-table-sticky thead th {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 30;
+  background-color: #2d5a43; /* matches bg-forest-700 */
+  box-shadow: 0 1px 0 rgba(20, 40, 32, 0.4);
 }
 === END FILE: public/styles.css ===
 
@@ -1088,6 +1180,22 @@ function getTabFromPath(pathname) {
   return 'peaks';
 }
 
+function syncHeaderHeight() {
+  const header = document.getElementById('site-header');
+  if (header) {
+    document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
+  }
+}
+
+function updateNavPill(tab = currentTab) {
+  const pill = document.getElementById('nav-pill-indicator');
+  const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+  if (!pill || !activeBtn) return;
+
+  pill.style.width = `${activeBtn.offsetWidth}px`;
+  pill.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`; // -4 accounts for p-1 (4px) left padding
+}
+
 function switchTab(tab, pushHistory = true) {
   currentTab = tab;
   document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
@@ -1096,9 +1204,11 @@ function switchTab(tab, pushHistory = true) {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     const isActive = btn.dataset.tab === tab;
     btn.className = isActive
-      ? 'tab-btn px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-emerald-400 text-white bg-white/10 transition flex items-center gap-2'
-      : 'tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-emerald-100/75 hover:text-white hover:bg-white/5 transition flex items-center gap-2';
+      ? 'tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full text-white transition-colors flex items-center gap-1.5 whitespace-nowrap'
+      : 'tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full text-emerald-100/75 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap';
   });
+
+  requestAnimationFrame(() => updateNavPill(tab));
 
   if (pushHistory && window.location.pathname !== TAB_PATHS[tab]) {
     window.history.pushState({ tab }, '', TAB_PATHS[tab]);
@@ -1107,6 +1217,11 @@ function switchTab(tab, pushHistory = true) {
   if (tab === 'map') initOrRefreshMap();
   lucide.createIcons();
 }
+
+window.addEventListener('resize', () => {
+  syncHeaderHeight();
+  updateNavPill();
+});
 
 // Handle browser Back / Forward buttons
 window.addEventListener('popstate', () => {
@@ -1582,7 +1697,7 @@ function renderHikesList() {
                 Strava
               </a>
             ` : ''}
-            <button type="button" onclick="openHikeModal('${h.id}')" title="Edit hike"
+            <button type="button" onclick="openEditHikeModal('${h.id}')" title="Edit hike"
               class="admin-only p-1.5 rounded-lg text-slate-400 hover:text-forest-800 hover:bg-slate-100 transition">
               <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
@@ -2091,6 +2206,15 @@ function closeLightbox() {
   document.getElementById('lightbox').classList.add('hidden');
 }
 
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const lightbox = document.getElementById('lightbox');
+    if (lightbox && !lightbox.classList.contains('hidden')) {
+      closeLightbox();
+    }
+  }
+});
+
 let toastTimer;
 function showToast(msg) {
   const el = document.getElementById('toast');
@@ -2206,6 +2330,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   updateAdminUI();
   setPeakStatusFilter('all');
   switchTab(getTabFromPath(window.location.pathname), false);
+  syncHeaderHeight();
+  requestAnimationFrame(() => updateNavPill());
   try {
     [PEAKS, hikes, HIKERS] = await Promise.all([
       window.PeaksAPI.loadPeaks(),
@@ -2342,6 +2468,109 @@ async function compressImageToWebP(fileOrBlob, maxDim = 1600, quality = 0.8) {
     );
   });
 }
+
+/* ==================== ADMIN TOOLS DROPDOWN ==================== */
+window.toggleAdminMenu = function(event) {
+  event.stopPropagation();
+  const menu = document.getElementById('admin-menu-dropdown');
+  if (menu) menu.classList.toggle('hidden');
+};
+
+window.closeAdminMenu = function() {
+  const menu = document.getElementById('admin-menu-dropdown');
+  if (menu) menu.classList.add('hidden');
+};
+
+document.addEventListener('click', (e) => {
+  const wrapper = document.getElementById('admin-menu-wrapper');
+  if (wrapper && !wrapper.contains(e.target)) {
+    window.closeAdminMenu();
+  }
+});
+
+/* ==================== GPX MERGE UTILITY ==================== */
+window.openGpxMergeModal = function() {
+  document.getElementById('gpx-merge-file-1').value = '';
+  document.getElementById('gpx-merge-file-2').value = '';
+  document.getElementById('gpx-merge-filename').value = 'merged-hike.gpx';
+  document.getElementById('gpx-merge-status').textContent = '';
+  document.getElementById('gpx-merge-modal').classList.remove('hidden');
+  lucide.createIcons();
+};
+
+window.closeGpxMergeModal = function() {
+  document.getElementById('gpx-merge-modal').classList.add('hidden');
+};
+
+window.mergeAndDownloadGpx = async function() {
+  const f1 = document.getElementById('gpx-merge-file-1').files[0];
+  const f2 = document.getElementById('gpx-merge-file-2').files[0];
+  const statusEl = document.getElementById('gpx-merge-status');
+  let outName = (document.getElementById('gpx-merge-filename').value || 'merged-hike.gpx').trim();
+  if (!outName.toLowerCase().endsWith('.gpx')) outName += '.gpx';
+
+  if (!f1 || !f2) {
+    statusEl.textContent = 'Please select both GPX files first.';
+    return;
+  }
+
+  try {
+    const parser = new DOMParser();
+    const serializer = new XMLSerializer();
+    const segments = [];
+    let totalPoints = 0;
+
+    for (const file of [f1, f2]) {
+      const text = await file.text();
+      const doc = parser.parseFromString(text, 'text/xml');
+      const trksegs = Array.from(doc.querySelectorAll('trkseg'));
+
+      if (trksegs.length > 0) {
+        trksegs.forEach(seg => {
+          totalPoints += seg.querySelectorAll('trkpt').length;
+          segments.push(serializer.serializeToString(seg));
+        });
+      } else {
+        // Fallback if a GPX has bare <trkpt> elements without a <trkseg> wrapper
+        const pts = Array.from(doc.querySelectorAll('trkpt'));
+        if (pts.length > 0) {
+          totalPoints += pts.length;
+          const ptsXml = pts.map(p => serializer.serializeToString(p)).join('\n      ');
+          segments.push(`<trkseg>\n      ${ptsXml}\n    </trkseg>`);
+        }
+      }
+    }
+
+    if (!segments.length) {
+      statusEl.textContent = 'No trackpoints found in the selected files.';
+      return;
+    }
+
+    const trackName = outName.replace(/\.gpx$/i, '');
+    const mergedXml = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Catskill 3500 Peaks Tracker" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>${trackName}</name>
+    ${segments.join('\n    ')}
+  </trk>
+</gpx>
+`;
+
+    const blob = new Blob([mergedXml], { type: 'application/gpx+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = outName;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    statusEl.textContent = `Merged ${segments.length} segment(s) (${totalPoints.toLocaleString()} points) into ${outName}.`;
+    showToast(`Downloaded ${outName}`);
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = `Merge failed: ${err.message}`;
+  }
+};
 
 === END FILE: public/js/app.js ===
 

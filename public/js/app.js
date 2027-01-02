@@ -212,12 +212,18 @@ function syncHeaderHeight() {
 }
 
 function updateNavPill(tab = currentTab) {
+  const nav = document.getElementById('header-nav');
   const pill = document.getElementById('nav-pill-indicator');
   const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
-  if (!pill || !activeBtn) return;
+  if (!nav || !pill || !activeBtn) return;
 
-  pill.style.width = `${activeBtn.offsetWidth}px`;
-  pill.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`; // -4 accounts for p-1 (4px) left padding
+  const navRect = nav.getBoundingClientRect();
+  const btnRect = activeBtn.getBoundingClientRect();
+  const offsetLeft = btnRect.left - navRect.left - nav.clientLeft;
+
+  pill.style.left = '0px';
+  pill.style.width = `${btnRect.width}px`;
+  pill.style.transform = `translateX(${offsetLeft}px)`;
 }
 
 function switchTab(tab, pushHistory = true) {
@@ -311,8 +317,8 @@ function setPeakStatusFilter(val) {
   peakStatusFilter = val;
   document.querySelectorAll('.status-filter-btn').forEach(b => {
     b.className = b.dataset.status === val
-      ? 'status-filter-btn px-3 py-1.5 rounded-lg bg-white text-forest-800 shadow-sm transition'
-      : 'status-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      ? 'status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg bg-white text-forest-800 shadow-sm transition'
+      : 'status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
   });
   renderPeaksTable();
 }
@@ -1230,6 +1236,15 @@ function closeLightbox() {
   document.getElementById('lightbox').classList.add('hidden');
 }
 
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const lightbox = document.getElementById('lightbox');
+    if (lightbox && !lightbox.classList.contains('hidden')) {
+      closeLightbox();
+    }
+  }
+});
+
 let toastTimer;
 function showToast(msg) {
   const el = document.getElementById('toast');
@@ -1425,6 +1440,13 @@ function updateAdminUI() {
     btn.title = unlocked ? 'Editing unlocked (click to lock)' : 'Editing locked (click to unlock)';
     lucide.createIcons();
   }
+  requestAnimationFrame(() => {
+    syncHeaderHeight();
+    updateNavPill();
+    if (typeof map !== 'undefined' && map) {
+      map.invalidateSize();
+    }
+  });
 }
 
 window.toggleAdminMode = async function() {
