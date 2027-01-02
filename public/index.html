@@ -205,8 +205,8 @@
 
       </div>
 
-      <!-- Peaks Table -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200/80">
+      <!-- Peaks Table (Desktop / Tablet) -->
+      <div class="hidden md:block bg-white rounded-xl shadow-sm border border-slate-200/80">
         <div class="overflow-x-auto lg:overflow-visible">
           <table class="peaks-table-sticky w-full text-left border-collapse">
             <thead class="text-white border-b border-forest-800/40">
@@ -239,6 +239,10 @@
           </table>
         </div>
       </div>
+
+      <!-- Peaks Cards (Mobile) -->
+      <div id="peaks-mobile-list" class="md:hidden space-y-2.5"></div>
+        
     </section>
 
     <!-- VIEW 2: HIKES & ATTEMPTS -->

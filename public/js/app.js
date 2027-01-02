@@ -344,6 +344,7 @@ function renderPeaksTable() {
   const q = (document.getElementById('peak-search').value || '').trim().toLowerCase();
   const stats = computePeakStats();
   const rows = [];
+  const mobileCards = [];
 
   const statusRank = p => {
     const s = stats[p.id];
@@ -413,7 +414,7 @@ function renderPeaksTable() {
     if (q && !(`${p.name} ${rangeLabel}`.toLowerCase().includes(q))) return;
 
     const progress = getPeakPatchProgress(p, s);
-    const { isInaccessible, patchComplete, anyDone, needsWinter } = progress;
+    const { isInaccessible, patchComplete, anyDone } = progress;
 
     // Status filter
     if (peakStatusFilter === 'completed' && !anyDone) return;
@@ -454,11 +455,51 @@ function renderPeaksTable() {
         </td>
       </tr>
     `);
+
+    mobileCards.push(`
+      <div class="${isInaccessible ? 'opacity-65 bg-slate-50/80' : 'bg-white'} rounded-xl border border-slate-200/80 shadow-sm p-3.5 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center flex-wrap gap-1">
+              <span class="font-bold text-slate-800 text-sm">${escapeHtml(p.name)}</span>
+              ${reqBadge}
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5 font-mono">
+              ${Number(p.elevation).toLocaleString()} ft <span class="font-sans">· ${escapeHtml(rangeLabel)}</span>
+            </div>
+          </div>
+          ${statusBadge}
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2 min-w-0">
+            ${seasonsStrip}
+            ${s.lastDate ? `<span class="text-[11px] text-slate-500 font-mono truncate">${escapeHtml(s.lastDate)}</span>` : ''}
+          </div>
+          <div class="inline-flex items-center gap-1.5 shrink-0">
+            ${attemptsHtml}
+            <button type="button" onclick="focusPeakOnMap(${Number(p.id)})" title="View on Map" aria-label="View on Map" class="p-1.5 rounded-lg text-forest-700 bg-forest-50 hover:bg-forest-100 transition">
+              <i data-lucide="map" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="openHikeModalForPeak(${Number(p.id)})" title="Log Hike" aria-label="Log Hike" class="admin-only p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    `);
   });
 
   document.getElementById('peaks-tbody').innerHTML = rows.length
     ? rows.join('')
     : `<tr><td colspan="8" class="py-10 text-center text-slate-400 text-sm">No peaks match your current filters.</td></tr>`;
+
+  const mobileListEl = document.getElementById('peaks-mobile-list');
+  if (mobileListEl) {
+    mobileListEl.innerHTML = mobileCards.length
+      ? mobileCards.join('')
+      : `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-slate-400 text-sm">No peaks match your current filters.</div>`;
+  }
 
   lucide.createIcons();
 }

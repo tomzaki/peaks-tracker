@@ -170,7 +170,7 @@ bucket_name = "peaks-media"
           </div>
           <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
             <span id="card-summer-pct" class="text-2xl font-extrabold text-forest-800 leading-none">0%</span>
-            <span id="card-summer-count" class="text-sm text-slate-500 truncate">0 / 35 Summer</span>
+            <span id="card-summer-count" class="text-sm text-slate-500 truncate">0 / 33 Summer</span>
           </div>
           <div class="mt-auto w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div id="bar-summer" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -184,7 +184,7 @@ bucket_name = "peaks-media"
           </div>
           <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
             <span id="card-winter-pct" class="text-2xl font-extrabold text-forest-800 leading-none">0%</span>
-            <span id="card-winter-count" class="text-sm text-slate-500 truncate">0 / 35 Winter</span>
+            <span id="card-winter-count" class="text-sm text-slate-500 truncate">0 / 33 Winter</span>
           </div>
           <div class="mt-auto w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div id="bar-winter" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -211,7 +211,7 @@ bucket_name = "peaks-media"
             <i data-lucide="layers" class="w-4 h-4 text-forest-700 shrink-0"></i>
           </div>
           <div class="mt-2 h-8 flex items-baseline gap-2 min-w-0">
-            <span id="card-entries-done" class="text-2xl font-extrabold text-forest-800 leading-none">0 / 70</span>
+            <span id="card-entries-done" class="text-2xl font-extrabold text-forest-800 leading-none">0 / 66</span>
             <span class="text-xs text-slate-500 truncate">Summer + Winter</span>
           </div>
           <div class="mt-auto w-full h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -1428,7 +1428,7 @@ function renderPeaksTable() {
             <button type="button" onclick="focusPeakOnMap(${Number(p.id)})" title="View on Map" aria-label="View on Map" class="p-1 rounded-lg text-forest-700 hover:bg-forest-100 transition">
               <i data-lucide="map" class="w-4 h-4"></i>
             </button>
-            <button type="button" onclick="openHikeModalForPeak(${Number(p.id)}, ${Boolean(needsWinter)})" title="Log Hike" aria-label="Log Hike" class="admin-only p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <button type="button" onclick="openHikeModalForPeak(${Number(p.id)})" title="Log Hike" aria-label="Log Hike" class="admin-only p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
               <i data-lucide="plus" class="w-4 h-4"></i>
             </button>
           </div>
@@ -1773,12 +1773,11 @@ function openEditHikeModal(id) {
   lucide.createIcons();
 }
 
-function openHikeModalForPeak(peakId, isWinter) {
+function openHikeModalForPeak(peakId) {
   openHikeModal();
   const p = getPeakById(peakId);
   if (p) {
-    document.getElementById('hf-title').value = `${p.name} ${isWinter ? 'Winter ' : ''}Hike`;
-    if (isWinter) document.getElementById('hf-date').value = '2026-01-15';
+    document.getElementById('hf-title').value = `${p.name} Hike`;
     addPeakRow(p.id, 'reached', '');
   }
 }
@@ -2767,12 +2766,15 @@ function toggleAllPeaks() {
   lucide.createIcons();
 }
 
-function toggleMapLegend() {
+function toggleMapLegend(forceState) {
   const card = document.getElementById('map-legend-card');
-  if (card) {
+  if (!card) return;
+  if (typeof forceState === 'boolean') {
+    card.classList.toggle('hidden', !forceState);
+  } else {
     card.classList.toggle('hidden');
-    lucide.createIcons();
   }
+  lucide.createIcons();
 }
 
 function resetMapSelection() {
@@ -3085,6 +3087,15 @@ function getThumbKey(r2Key) {
   return r2Key.replace(/\.[^/.]+$/, '') + '_thumb.webp';
 }
 
+function sanitizeMediaKey(rawKey) {
+  if (!rawKey || typeof rawKey !== 'string') return null;
+  const key = rawKey.trim();
+  if (!key || key.length > 256) return null;
+  if (key.startsWith('/') || key.includes('\\') || key.includes('..')) return null;
+  if (!/^[a-zA-Z0-9._\-/]+$/.test(key)) return null;
+  return key;
+}
+
 function buildHikeRelationStatements(db, hikeId, { peaks = [], hiker_ids = [], photos = [] }) {
   const stmts = [];
 
@@ -3320,6 +3331,15 @@ export default {
       const id = pathname.split('/').pop();
       const body = await request.json();
 
+      if (body.gpx_r2_key) {
+        const existing = await env.DB.prepare(
+          'SELECT gpx_r2_key FROM hikes WHERE id = ?'
+        ).bind(id).first();
+        if (existing?.gpx_r2_key && existing.gpx_r2_key !== body.gpx_r2_key) {
+          await env.MEDIA_BUCKET.delete(existing.gpx_r2_key);
+        }
+      }
+
       const statements = [
         env.DB.prepare(`
           UPDATE hikes
@@ -3382,13 +3402,26 @@ export default {
       return Response.json({ ok: true });
     }
 
-    // POST /api/upload
+// POST /api/upload
     if (request.method === 'POST' && pathname === '/api/upload') {
       const formData = await request.formData();
       const file = formData.get('file');
       if (!file) return Response.json({ error: 'No file provided' }, { status: 400 });
+
       const customKey = formData.get('key');
-      const key = customKey ? String(customKey) : `${crypto.randomUUID()}-${file.name}`;
+      let key;
+      if (customKey) {
+        key = sanitizeMediaKey(String(customKey));
+        if (!key) {
+          return Response.json({ error: 'Invalid upload key' }, { status: 400 });
+        }
+      } else {
+        const safeName = String(file.name || 'file')
+          .replace(/[^a-zA-Z0-9._-]/g, '_')
+          .slice(-120);
+        key = `${crypto.randomUUID()}-${safeName}`;
+      }
+
       await env.MEDIA_BUCKET.put(key, file.stream(), {
         httpMetadata: { contentType: file.type }
       });
@@ -3397,7 +3430,17 @@ export default {
 
     // GET /api/media/:key — stream uploaded photos (or GPX files) from R2
     if (request.method === 'GET' && pathname.startsWith('/api/media/')) {
-      const key = decodeURIComponent(pathname.slice('/api/media/'.length));
+      let decoded;
+      try {
+        decoded = decodeURIComponent(pathname.slice('/api/media/'.length));
+      } catch {
+        return new Response('Bad request', { status: 400 });
+      }
+      const key = sanitizeMediaKey(decoded);
+      if (!key) {
+        return new Response('Invalid media key', { status: 400 });
+      }
+
       const object = await env.MEDIA_BUCKET.get(key);
       if (!object) {
         return new Response('Not found', { status: 404 });
@@ -3449,20 +3492,6 @@ export default {
 
       await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(photoId).run();
       return Response.json({ ok: true });
-    }
-
-    // PUT /api/photos/:id/key — replace r2_key after optimizing an existing photo
-    if (request.method === 'PUT' && pathname.startsWith('/api/photos/') && pathname.endsWith('/key')) {
-      const id = pathname.split('/')[3];
-      const { r2_key: newKey } = await request.json();
-      const old = await env.DB.prepare('SELECT r2_key FROM photos WHERE id = ?').bind(id).first();
-      if (!old) return Response.json({ error: 'Photo not found' }, { status: 404 });
-
-      await env.DB.prepare('UPDATE photos SET r2_key = ? WHERE id = ?').bind(newKey, id).run();
-      if (old.r2_key && old.r2_key !== newKey && env.MEDIA_BUCKET) {
-        await env.MEDIA_BUCKET.delete(old.r2_key);
-      }
-      return Response.json({ ok: true, id, r2_key: newKey });
     }
     
     // SPA fallback: serve index.html for /hikes and /map on refresh or direct link
