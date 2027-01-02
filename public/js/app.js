@@ -229,8 +229,8 @@ function switchTab(tab, pushHistory = true) {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     const isActive = btn.dataset.tab === tab;
     btn.className = isActive
-      ? 'tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full text-white transition-colors flex items-center gap-1.5 whitespace-nowrap'
-      : 'tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full text-emerald-100/75 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap';
+      ? 'tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-2 sm:px-4 py-1.5 text-[11px] sm:text-sm font-bold rounded-full text-white transition-colors flex items-center gap-1 sm:gap-1.5 whitespace-nowrap'
+      : 'tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-2 sm:px-4 py-1.5 text-[11px] sm:text-sm font-semibold rounded-full text-emerald-100/75 hover:text-white transition-colors flex items-center gap-1 sm:gap-1.5 whitespace-nowrap';
   });
 
   requestAnimationFrame(() => updateNavPill(tab));

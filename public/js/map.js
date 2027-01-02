@@ -10,10 +10,11 @@ let photoHoverMarker = null;
 function initOrRefreshMap() {
   if (!map) {
     map = L.map('map').setView([42.12, -74.34], 10);
+    map.attributionControl.setPrefix(false);
 
     const topoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
       maxZoom: 17,
-      attribution: 'Map data: &copy; OpenStreetMap, SRTM | Map style: &copy; OpenTopoMap'
+      attribution: '&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap'
     });
 
     const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
