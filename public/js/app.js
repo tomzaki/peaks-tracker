@@ -201,6 +201,19 @@ function setSeasonFilter(val) {
   renderPeaksTable();
 }
 
+function viewHikesForPeak(peakName) {
+  switchTab('hikes');
+  const searchInput = document.getElementById('hike-search');
+  if (searchInput) {
+    searchInput.value = peakName;
+  }
+  const hikerFilter = document.getElementById('hike-hiker-filter');
+  if (hikerFilter) {
+    hikerFilter.value = '';
+  }
+  renderHikesList();
+}
+
 function renderPeaksTable() {
   const q = (document.getElementById('peak-search').value || '').trim().toLowerCase();
   const stats = computePeakStats();
@@ -246,13 +259,13 @@ function renderPeaksTable() {
     if (peakStatusFilter === 'patch_remaining' && (patchComplete || isInaccessible)) return;
     if (peakStatusFilter === 'req4' && !p.is_winter_four) return;
 
-    // Optional season filter (keeps peaks climbed in that season)
+    // Optional season filter
     if (seasonFilter === 'summer' && !s.summerDone) return;
     if (seasonFilter === 'winter' && !s.winterDone) return;
 
-    // Build compact 4-season icon strip
+    // Compact 4-season icon strip
     const seasonsStrip = `
-      <div class="inline-flex items-center gap-1">
+      <div class="inline-flex items-center gap-1 whitespace-nowrap">
         ${seasonMeta.map(m => {
           const dateDone = s.seasons[m.key];
           const isReqWinterUnmet = m.key === 'winter' && p.is_winter_four && !s.winterDone && !isInaccessible;
@@ -272,38 +285,47 @@ function renderPeaksTable() {
         }).join('')}
       </div>`;
 
-    // Status badge
+    // Status badge (all single-line with matching icons)
     let statusBadge;
     if (isInaccessible && !anyDone) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="lock" class="w-3 h-3"></i> Inaccessible</span>`;
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap"><i data-lucide="lock" class="w-3 h-3 shrink-0"></i> Inaccessible</span>`;
     } else if (patchComplete) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Completed${p.is_winter_four ? ' (2/2)' : ''}</span>`;
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap"><i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i> Completed${p.is_winter_four ? ' (2/2)' : ''}</span>`;
     } else if (p.is_winter_four && patchDone === 1) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i data-lucide="clock" class="w-3 h-3"></i> 1/2 (${needsWinter ? 'Needs Winter' : 'Needs Repeat'})</span>`;
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap"><i data-lucide="clock" class="w-3 h-3 shrink-0"></i> ${needsWinter ? 'Needs Winter (1/2)' : 'Needs Repeat (1/2)'}</span>`;
     } else if (s.totalAttempts > 0) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i data-lucide="alert-circle" class="w-3 h-3"></i> Attempted</span>`;
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap"><i data-lucide="alert-circle" class="w-3 h-3 shrink-0"></i> Attempted</span>`;
     } else {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Remaining</span>`;
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap"><i data-lucide="x-circle" class="w-3 h-3 shrink-0 text-slate-400"></i> Remaining</span>`;
     }
 
     const reqBadge = p.is_winter_four
-      ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold">REQ W4</span>`
+      ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold whitespace-nowrap">REQ W4</span>`
       : '';
+
+    const safeName = p.name.replace(/'/g, "\\'");
+    const attemptsHtml = s.totalAttempts > 0
+      ? `<button type="button" onclick="viewHikesForPeak('${safeName}')" title="View hikes for ${p.name}" class="px-2 py-0.5 rounded-full text-xs font-bold bg-forest-100 text-forest-800 hover:bg-forest-200 hover:underline transition cursor-pointer">${s.totalAttempts}</button>`
+      : `<span class="px-2 py-0.5 rounded-full text-xs font-bold text-slate-400">0</span>`;
 
     rows.push(`
       <tr class="${isInaccessible ? 'opacity-60 bg-slate-50/60' : 'hover:bg-forest-50/60'} transition">
-        <td class="py-3 px-4 font-bold text-slate-800">${p.name}${reqBadge}</td>
-        <td class="py-3 px-4">${seasonsStrip}</td>
-        <td class="py-3 px-4 font-mono text-xs text-slate-600">${Number(p.elevation).toLocaleString()} ft</td>
-        <td class="py-3 px-4 text-xs text-slate-500">${rangeLabel}</td>
-        <td class="py-3 px-4">${statusBadge}</td>
-        <td class="py-3 px-4 text-xs text-slate-600">${s.lastDate || '—'}</td>
-        <td class="py-3 px-4 text-center">
-          <span class="px-2 py-0.5 rounded-full text-xs font-bold ${s.totalAttempts > 0 ? 'bg-forest-100 text-forest-800' : 'text-slate-400'}">${s.totalAttempts}</span>
-        </td>
+        <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${p.name}${reqBadge}</td>
+        <td class="py-3 px-4 whitespace-nowrap">${seasonsStrip}</td>
+        <td class="py-3 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">${Number(p.elevation).toLocaleString()} ft</td>
+        <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${rangeLabel}</td>
+        <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
+        <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${s.lastDate || '—'}</td>
+        <td class="py-3 px-4 text-center whitespace-nowrap">${attemptsHtml}</td>
         <td class="py-3 px-4 text-right whitespace-nowrap">
-          <button onclick="focusPeakOnMap(${p.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-forest-700 hover:bg-forest-100 transition mr-1">View on Map</button>
-          <button onclick="openHikeModalForPeak(${p.id}, ${needsWinter})" class="admin-only px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Log</button>
+          <div class="inline-flex items-center justify-end gap-1">
+            <button type="button" onclick="focusPeakOnMap(${p.id})" title="View on Map" aria-label="View on Map" class="p-1.5 rounded-lg text-forest-700 hover:bg-forest-100 transition">
+              <i data-lucide="map" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="openHikeModalForPeak(${p.id}, ${needsWinter})" title="Log Hike" aria-label="Log Hike" class="admin-only p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </div>
         </td>
       </tr>
     `);
