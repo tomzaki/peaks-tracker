@@ -441,14 +441,14 @@ function renderPeaksTable() {
 
     rows.push(`
       <tr class="${isInaccessible ? 'opacity-60 bg-slate-50/60' : 'hover:bg-forest-50/60'} transition">
-        <td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">${p.name}${reqBadge}</td>
+        <td class="py-2.5 pl-5 pr-3 font-bold text-slate-800 whitespace-nowrap">${p.name}${reqBadge}</td>
         <td class="py-2 px-3 whitespace-nowrap">${seasonsStrip}</td>
         <td class="py-2 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${Number(p.elevation).toLocaleString()} ft</td>
         <td class="py-2 px-3 text-xs text-slate-500 whitespace-nowrap">${rangeLabel}</td>
         <td class="py-2 px-3 whitespace-nowrap">${statusBadge}</td>
         <td class="py-2 px-3 text-xs text-slate-600 whitespace-nowrap">${s.lastDate || '—'}</td>
         <td class="py-2 px-3 text-center whitespace-nowrap">${attemptsHtml}</td>
-        <td class="py-2 px-3 text-right whitespace-nowrap">
+        <td class="py-2.5 pl-3 pr-5 text-right whitespace-nowrap">
           <div class="inline-flex items-center justify-end gap-1">
             <button type="button" onclick="focusPeakOnMap(${p.id})" title="View on Map" aria-label="View on Map" class="p-1 rounded-lg text-forest-700 hover:bg-forest-100 transition">
               <i data-lucide="map" class="w-4 h-4"></i>
@@ -527,11 +527,11 @@ function renderHikeStats() {
     if (counts[s] !== undefined) counts[s]++;
   });
 
-  const seasonUI = [
-    { key: 'spring', label: 'Spring', icon: 'sprout',    bar: 'bg-emerald-400', text: 'text-emerald-700' },
-    { key: 'summer', label: 'Summer', icon: 'sun',       bar: 'bg-amber-400',   text: 'text-amber-700' },
-    { key: 'fall',   label: 'Fall',   icon: 'leaf',      bar: 'bg-orange-400',  text: 'text-orange-700' },
-    { key: 'winter', label: 'Winter', icon: 'snowflake', bar: 'bg-sky-400',     text: 'text-sky-700' }
+const seasonUI = [
+    { key: 'spring', label: 'Spring', icon: 'sprout',    bar: 'bg-emerald-400', pill: 'bg-emerald-100 text-emerald-800 border-emerald-200/80' },
+    { key: 'summer', label: 'Summer', icon: 'sun',       bar: 'bg-amber-400',   pill: 'bg-amber-100 text-amber-800 border-amber-200/80' },
+    { key: 'fall',   label: 'Fall',   icon: 'leaf',      bar: 'bg-orange-400',  pill: 'bg-orange-100 text-orange-800 border-orange-200/80' },
+    { key: 'winter', label: 'Winter', icon: 'snowflake', bar: 'bg-sky-400',     pill: 'bg-sky-100 text-sky-800 border-sky-200/80' }
   ];
 
   const barEl = document.getElementById('hk-stat-seasons-bar');
@@ -548,10 +548,13 @@ function renderHikeStats() {
     legendEl.innerHTML = seasonUI.map(s => {
       const n = counts[s.key];
       const pct = Math.round((n / totalHikes) * 100);
+      const pillClasses = n > 0
+        ? s.pill
+        : 'bg-slate-50 text-slate-300 border-slate-100';
       return `
-        <div class="inline-flex items-center justify-center gap-1 py-0.5 rounded-lg bg-slate-50/80 border border-slate-100" title="${s.label}: ${n} hikes (${pct}%)">
-          <i data-lucide="${s.icon}" class="w-3.5 h-3.5 ${n > 0 ? s.text : 'text-slate-300'} shrink-0"></i>
-          <span class="text-xs font-bold tabular-nums ${n > 0 ? 'text-slate-700' : 'text-slate-300'}">${n}</span>
+        <div class="inline-flex items-center justify-center gap-1 py-0.5 rounded-lg border ${pillClasses}" title="${s.label}: ${n} hikes (${pct}%)">
+          <i data-lucide="${s.icon}" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="text-xs font-bold tabular-nums">${n}</span>
         </div>`;
     }).join('');
   } else {
@@ -567,6 +570,7 @@ function renderHikesList() {
   if (!container) return;
 
   renderHikeStats();
+  renderHikerSlicer();
 
   const seasonBadgeMeta = {
     spring: { icon: 'sprout',    classes: 'bg-emerald-100 text-emerald-800' },

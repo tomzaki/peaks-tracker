@@ -197,33 +197,33 @@
       </div>
 
       <!-- Peaks Table -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
-            <thead class="bg-forest-800 text-white border-b border-forest-900">
+            <thead class="bg-forest-700 text-white border-b border-forest-800/40">
               <tr class="text-left text-xs font-bold uppercase tracking-wider text-white/95 select-none">
-                <th onclick="sortPeaksBy('name')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('name')" class="py-3.5 pl-5 pr-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Peak <span id="sort-icon-name" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('seasons')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('seasons')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Seasons <span id="sort-icon-seasons" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('elevation')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
-                  Elevation <span id="sort-icon-elevation" class="ml-1 text-emerald-300">↓</span>
+                <th onclick="sortPeaksBy('elevation')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Elevation <span id="sort-icon-elevation" class="ml-1 text-emerald-200">↓</span>
                 </th>
-                <th onclick="sortPeaksBy('range')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('range')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Range / Area <span id="sort-icon-range" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('status')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('status')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Status <span id="sort-icon-status" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('date')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('date')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Latest Date <span id="sort-icon-date" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('attempts')" class="py-2.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('attempts')" class="py-3.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Attempts <span id="sort-icon-attempts" class="ml-1 text-white/40"></span>
                 </th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">Actions</th>
+                <th class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody id="peaks-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -285,6 +285,7 @@
           <div id="hk-stat-seasons-bar" class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex gap-px"></div>
           <div id="hk-stat-seasons-legend" class="grid grid-cols-4 gap-1"></div>
         </div>
+      </div>
 
       <!-- Search & Segmented Hiker Slicer Bar -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col xl:flex-row xl:items-center gap-3 justify-between">

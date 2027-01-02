@@ -324,28 +324,28 @@ export async function onRequestPost(context) {
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 select-none">
-                <th onclick="sortPeaksBy('name')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Peak <span id="sort-icon-name" class="ml-1 text-slate-300"></span>
+            <thead class="bg-forest-800 text-white border-b border-forest-900">
+              <tr class="text-left text-xs font-bold uppercase tracking-wider text-white/95 select-none">
+                <th onclick="sortPeaksBy('name')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Peak <span id="sort-icon-name" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('seasons')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Seasons <span id="sort-icon-seasons" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('seasons')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Seasons <span id="sort-icon-seasons" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('elevation')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Elevation <span id="sort-icon-elevation" class="ml-1 text-forest-700">↓</span>
+                <th onclick="sortPeaksBy('elevation')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Elevation <span id="sort-icon-elevation" class="ml-1 text-emerald-300">↓</span>
                 </th>
-                <th onclick="sortPeaksBy('range')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Range / Area <span id="sort-icon-range" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('range')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Range / Area <span id="sort-icon-range" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('status')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Status <span id="sort-icon-status" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('status')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Status <span id="sort-icon-status" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('date')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Latest Date <span id="sort-icon-date" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('date')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Latest Date <span id="sort-icon-date" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('attempts')" class="py-2.5 px-3 text-center cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Attempts <span id="sort-icon-attempts" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('attempts')" class="py-2.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Attempts <span id="sort-icon-attempts" class="ml-1 text-white/40"></span>
                 </th>
                 <th class="py-2.5 px-3 text-right whitespace-nowrap">Actions</th>
               </tr>
@@ -357,21 +357,69 @@ export async function onRequestPost(context) {
     </section>
 
     <!-- VIEW 2: HIKES & ATTEMPTS -->
-    <section id="view-hikes" class="tab-view hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      
-      <!-- Filter Bar (matches Peaks List bar) -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="relative flex-1 max-w-md">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input id="hike-search" oninput="renderHikesList()" type="text" placeholder="Search hikes, peaks, or notes..."
-            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500/30 focus:border-forest-600" />
+    <section id="view-hikes" class="tab-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- Stats Cards Row (locked to exact same height as Peaks tab) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <!-- Card 1: Total Hikes + Partners -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Total Hikes</span>
+            <i data-lucide="footprints" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="hk-stat-total" class="text-2xl font-extrabold text-forest-800">0</span>
+            <span id="hk-stat-partners" class="text-sm text-slate-500">0 partners</span>
+          </div>
+          <div id="hk-stat-solo" class="text-xs text-slate-500">0 group · 0 solo</div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <select id="hike-hiker-filter" onchange="renderHikesList()"
-            class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-forest-500/30 focus:border-forest-600">
-            <option value="">All Hikers</option>
-          </select>
+        <!-- Card 2: Distance -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Distance</span>
+            <i data-lucide="route" class="w-4 h-4 text-sky-500"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="hk-stat-dist-total" class="text-2xl font-extrabold text-forest-800">0</span>
+            <span class="text-sm text-slate-500">miles logged</span>
+          </div>
+          <div id="hk-stat-dist-mmm" class="text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
+        </div>
+
+        <!-- Card 3: Elevation Gain -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Elevation Gain</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="hk-stat-elev-total" class="text-2xl font-extrabold text-forest-800">0</span>
+            <span class="text-sm text-slate-500">ft climbed</span>
+          </div>
+          <div id="hk-stat-elev-mmm" class="text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
+        </div>
+
+        <!-- Card 4: Hikes by Season (pill-matched bar + icon/count row) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Hikes by Season</span>
+            <i data-lucide="pie-chart" class="w-4 h-4 text-forest-700"></i>
+          </div>
+          <div id="hk-stat-seasons-bar" class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex gap-px"></div>
+          <div id="hk-stat-seasons-legend" class="grid grid-cols-4 gap-1"></div>
+        </div>
+
+      <!-- Search & Segmented Hiker Slicer Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col xl:flex-row xl:items-center gap-3 justify-between">
+        <div class="relative flex-1 max-w-sm">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="hike-search" oninput="renderHikesList()" type="text" placeholder="Search hikes, peaks, or notes..."
+            class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600" />
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="hike-hiker-slicer" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70"></div>
 
           <button type="button" onclick="openHikersModal()"
             class="admin-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:border-forest-300 hover:text-forest-800 shadow-sm transition whitespace-nowrap shrink-0">
@@ -381,7 +429,8 @@ export async function onRequestPost(context) {
         </div>
       </div>
 
-      <div id="hikes-list" class="space-y-4"></div>
+      <!-- Full-width Hike Cards -->
+      <div id="hikes-list" class="w-full space-y-4"></div>
     </section>
 
     <!-- VIEW 3: INTERACTIVE MAP -->
@@ -871,6 +920,64 @@ let tempGpxFile = null;
 let tempRoute = null;
 let tempPhotoFiles = [];
 
+// Hiker filter state
+let selectedHikerFilter = ''; // '' means All
+
+function setHikerFilter(hikerKey) {
+  selectedHikerFilter = hikerKey || '';
+  renderHikerSlicer();
+  renderHikesList();
+}
+
+function renderHikerSlicer() {
+  const el = document.getElementById('hike-hiker-slicer');
+  if (!el) return;
+
+  const roster = [
+    { key: '',         label: 'All',      match: null },
+    { key: 'tom z',    label: 'Tom Z',    match: (f, l) => f === 'tom' && l.startsWith('z') },
+    { key: 'jamie k',  label: 'Jamie K',  match: (f, l) => f === 'jamie' && l.startsWith('k') },
+    { key: 'alaina z', label: 'Alaina Z', match: (f, l) => f === 'alaina' && l.startsWith('z') },
+    { key: 'faith z',  label: 'Faith Z',  match: (f, l) => f === 'faith' && l.startsWith('z') },
+    { key: 'chris k',  label: 'Chris K',  match: (f, l) => f === 'chris' && l.startsWith('k') }
+  ];
+
+  // Count unique reached peaks per hiker
+  const peakSets = {};
+  roster.forEach(r => { if (r.key) peakSets[r.key] = new Set(); });
+
+  hikes.forEach(h => {
+    const reachedPeakIds = (h.peaks || [])
+      .filter(hp => hp.status === 'reached')
+      .map(hp => hp.peak_id);
+
+    (h.hikers || []).forEach(hk => {
+      const f = (hk.firstname || '').trim().toLowerCase();
+      const l = (hk.lastname || '').trim().toLowerCase();
+      const found = roster.find(r => r.match && r.match(f, l));
+      if (found) {
+        reachedPeakIds.forEach(pid => peakSets[found.key].add(String(pid)));
+      }
+    });
+  });
+
+  el.innerHTML = roster.map(r => {
+    const active = selectedHikerFilter === r.key;
+    const countHtml = r.key
+      ? `<span class="ml-1 text-[11px] font-bold ${active ? 'text-emerald-700' : 'text-slate-400'}">${peakSets[r.key].size}</span>`
+      : '';
+
+    return `
+      <button type="button" onclick="setHikerFilter('${r.key}')"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+          active
+            ? 'bg-white text-forest-900 shadow-sm'
+            : 'text-slate-600 hover:text-forest-900 hover:bg-white/60'
+        }">
+        ${r.label}${countHtml}
+      </button>`;
+  }).join('');
+}
 
 function sortPeaksBy(col) {
   if (peakSortCol === col) {
@@ -884,12 +991,12 @@ function sortPeaksBy(col) {
   // Update arrow indicators in <thead>
   document.querySelectorAll('[id^="sort-icon-"]').forEach(el => {
     el.textContent = '';
-    el.className = 'ml-1 text-slate-300';
+    el.className = 'ml-1 text-white/40';
   });
   const activeIcon = document.getElementById(`sort-icon-${col}`);
   if (activeIcon) {
     activeIcon.textContent = peakSortDir === 'asc' ? '↑' : '↓';
-    activeIcon.className = 'ml-1 text-forest-700';
+    activeIcon.className = 'ml-1 text-emerald-300';
   }
 
   renderPeaksTable();
@@ -1043,7 +1150,7 @@ function updateHeaderStats() {
   const totalEntriesDone = baseDone + winterCount;
   const tPct = totalPeaks ? Math.round((totalEntriesDone / (totalPeaks * 2)) * 100) : 0;
 
-  // Card 1: Standard Patch (All-Season Peaks)
+  // Card 1: Standard Patch (Required for Patch)
   document.getElementById('card-summer-pct').textContent = `${patchPct}%`;
   document.getElementById('card-summer-count').textContent = `${patchDone} / ${patchTotal} Peaks Climbed`;
   document.getElementById('bar-summer').style.width = `${patchPct}%`;
@@ -1270,11 +1377,100 @@ function getThumbKey(r2Key) {
   return r2Key.endsWith('.webp') ? r2Key.replace(/\.webp$/, '_thumb.webp') : r2Key;
 }
 
+function renderHikeStats() {
+  const totalEl = document.getElementById('hk-stat-total');
+  if (!totalEl) return;
+
+  const totalHikes = hikes.length;
+  totalEl.textContent = totalHikes;
+
+  // Unique hiking partners (excluding Tom Zaki)
+  const partnerSet = new Set();
+  let soloCount = 0;
+  hikes.forEach(h => {
+    const others = (h.hikers || []).filter(hk => {
+      const full = `${hk.firstname || ''} ${hk.lastname || ''}`.trim().toLowerCase();
+      return full !== 'tom zaki' && (hk.firstname || '').trim().toLowerCase() !== 'tom';
+    });
+    if (others.length === 0) soloCount++;
+    others.forEach(hk => partnerSet.add(String(hk.id)));
+  });
+  document.getElementById('hk-stat-partners').textContent =
+    `${partnerSet.size} hiking partner${partnerSet.size === 1 ? '' : 's'}`;
+  document.getElementById('hk-stat-solo').textContent =
+    `${totalHikes - soloCount} group · ${soloCount} solo`;
+
+  // Distance stats
+  const dists = hikes.map(h => Number(h.distance_mi)).filter(n => Number.isFinite(n) && n > 0);
+  const dTotal = dists.reduce((a, b) => a + b, 0);
+  document.getElementById('hk-stat-dist-total').textContent = dTotal.toFixed(1);
+  if (dists.length) {
+    const dMin = Math.min(...dists).toFixed(1);
+    const dMax = Math.max(...dists).toFixed(1);
+    const dAvg = (dTotal / dists.length).toFixed(1);
+    document.getElementById('hk-stat-dist-mmm').textContent =
+      `Min ${dMin} · Avg ${dAvg} · Max ${dMax} mi`;
+  }
+
+  // Elevation stats
+  const elevs = hikes.map(h => Number(h.elevation_gain_ft)).filter(n => Number.isFinite(n) && n > 0);
+  const eTotal = elevs.reduce((a, b) => a + b, 0);
+  document.getElementById('hk-stat-elev-total').textContent = Math.round(eTotal).toLocaleString();
+  if (elevs.length) {
+    const eMin = Math.round(Math.min(...elevs)).toLocaleString();
+    const eMax = Math.round(Math.max(...elevs)).toLocaleString();
+    const eAvg = Math.round(eTotal / elevs.length).toLocaleString();
+    document.getElementById('hk-stat-elev-mmm').textContent =
+      `Min ${eMin} · Avg ${eAvg} · Max ${eMax} ft`;
+  }
+
+  // Hikes by Season (pill-matched colors + icon/count)
+  const counts = { spring: 0, summer: 0, fall: 0, winter: 0 };
+  hikes.forEach(h => {
+    const s = getDisplaySeason(h.date) || 'summer';
+    if (counts[s] !== undefined) counts[s]++;
+  });
+
+  const seasonUI = [
+    { key: 'spring', label: 'Spring', icon: 'sprout',    bar: 'bg-emerald-400', text: 'text-emerald-700' },
+    { key: 'summer', label: 'Summer', icon: 'sun',       bar: 'bg-amber-400',   text: 'text-amber-700' },
+    { key: 'fall',   label: 'Fall',   icon: 'leaf',      bar: 'bg-orange-400',  text: 'text-orange-700' },
+    { key: 'winter', label: 'Winter', icon: 'snowflake', bar: 'bg-sky-400',     text: 'text-sky-700' }
+  ];
+
+  const barEl = document.getElementById('hk-stat-seasons-bar');
+  const legendEl = document.getElementById('hk-stat-seasons-legend');
+
+  if (totalHikes > 0) {
+    barEl.innerHTML = seasonUI
+      .filter(s => counts[s.key] > 0)
+      .map(s => {
+        const pct = (counts[s.key] / totalHikes) * 100;
+        return `<div class="${s.bar} first:rounded-l-full last:rounded-r-full transition-all" style="width:${pct}%" title="${s.label}: ${counts[s.key]} (${Math.round(pct)}%)"></div>`;
+      }).join('');
+
+    legendEl.innerHTML = seasonUI.map(s => {
+      const n = counts[s.key];
+      const pct = Math.round((n / totalHikes) * 100);
+      return `
+        <div class="inline-flex items-center justify-center gap-1 py-0.5 rounded-lg bg-slate-50/80 border border-slate-100" title="${s.label}: ${n} hikes (${pct}%)">
+          <i data-lucide="${s.icon}" class="w-3.5 h-3.5 ${n > 0 ? s.text : 'text-slate-300'} shrink-0"></i>
+          <span class="text-xs font-bold tabular-nums ${n > 0 ? 'text-slate-700' : 'text-slate-300'}">${n}</span>
+        </div>`;
+    }).join('');
+  } else {
+    barEl.innerHTML = '';
+    legendEl.innerHTML = '';
+  }
+}
+
 function renderHikesList() {
   const q = (document.getElementById('hike-search')?.value || '').trim().toLowerCase();
   const hikerFilter = document.getElementById('hike-hiker-filter')?.value || '';
   const container = document.getElementById('hikes-list');
   if (!container) return;
+
+  renderHikeStats();
 
   const seasonBadgeMeta = {
     spring: { icon: 'sprout',    classes: 'bg-emerald-100 text-emerald-800' },
@@ -1316,12 +1512,6 @@ function renderHikesList() {
         ${dispSeason}
       </span>`;
 
-    const gpxBadge = h.simplified_geojson
-      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <i data-lucide="route" class="w-3 h-3"></i> GPX Route
-        </span>`
-      : '';
-
     const peakBadges = (h.peaks || []).map(hp => {
       const p = getPeakById(hp.peak_id);
       if (!p) return '';
@@ -1361,7 +1551,6 @@ function renderHikesList() {
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-mono text-xs font-semibold text-slate-500">${h.date || '—'}</span>
               ${seasonPill}
-              ${gpxBadge}
             </div>
             <h3 class="text-base font-extrabold text-forest-900">${h.title}</h3>
           </div>
