@@ -458,17 +458,17 @@ function renderPeaksTable() {
 
     mobileCards.push(`
       <div class="${isInaccessible ? 'opacity-65 bg-slate-50/80' : 'bg-white'} rounded-xl border border-slate-200/80 shadow-sm p-3.5 space-y-2.5">
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <div class="flex items-center flex-wrap gap-1">
+        <div class="space-y-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center flex-wrap gap-1 min-w-0">
               <span class="font-bold text-slate-800 text-sm">${escapeHtml(p.name)}</span>
               ${reqBadge}
             </div>
-            <div class="text-xs text-slate-500 mt-0.5 font-mono">
-              ${Number(p.elevation).toLocaleString()} ft <span class="font-sans">· ${escapeHtml(rangeLabel)}</span>
-            </div>
+            <div class="shrink-0">${statusBadge}</div>
           </div>
-          ${statusBadge}
+          <div class="text-xs text-slate-500 font-mono truncate">
+            ${Number(p.elevation).toLocaleString()} ft <span class="font-sans">· ${escapeHtml(rangeLabel)}</span>
+          </div>
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
@@ -488,6 +488,7 @@ function renderPeaksTable() {
         </div>
       </div>
     `);
+
   });
 
   document.getElementById('peaks-tbody').innerHTML = rows.length
