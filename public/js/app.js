@@ -30,12 +30,12 @@ function renderHikerSlicer() {
   if (!el) return;
 
   const roster = [
-    { key: '',         label: 'All',      match: null },
-    { key: 'tom z',    label: 'Tom Z',    match: (f, l) => f === 'tom' && l.startsWith('z') },
-    { key: 'jamie k',  label: 'Jamie K',  match: (f, l) => f === 'jamie' && l.startsWith('k') },
-    { key: 'alaina z', label: 'Alaina Z', match: (f, l) => f === 'alaina' && l.startsWith('z') },
-    { key: 'faith z',  label: 'Faith Z',  match: (f, l) => f === 'faith' && l.startsWith('z') },
-    { key: 'chris k',  label: 'Chris K',  match: (f, l) => f === 'chris' && l.startsWith('k') }
+    { key: '',       label: 'All',    match: null },
+    { key: 'tom',    label: 'Tom',    match: (f, l) => f === 'tom' && l.startsWith('z') },
+    { key: 'jamie',  label: 'Jamie',  match: (f, l) => f === 'jamie' && l.startsWith('k') },
+    { key: 'alaina', label: 'Alaina', match: (f, l) => f === 'alaina' && l.startsWith('z') },
+    { key: 'faith',  label: 'Faith',  match: (f, l) => f === 'faith' && l.startsWith('z') },
+    { key: 'chris',  label: 'Chris',  match: (f, l) => f === 'chris' && l.startsWith('k') }
   ];
 
   // Count unique reached peaks per hiker
@@ -60,17 +60,21 @@ function renderHikerSlicer() {
   el.innerHTML = roster.map(r => {
     const active = selectedHikerFilter === r.key;
     const countHtml = r.key
-      ? `<span class="ml-1 text-[11px] font-bold ${active ? 'text-emerald-700' : 'text-slate-400'}">${peakSets[r.key].size}</span>`
+      ? `<span class="inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full text-[10px] font-bold tabular-nums ${
+          active
+            ? 'bg-emerald-100 text-emerald-800'
+            : 'bg-slate-200/80 text-slate-600'
+        }">${peakSets[r.key].size}</span>`
       : '';
 
     return `
       <button type="button" onclick="setHikerFilter('${r.key}')"
-        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
           active
             ? 'bg-white text-forest-900 shadow-sm'
             : 'text-slate-600 hover:text-forest-900 hover:bg-white/60'
         }">
-        ${r.label}${countHtml}
+        <span>${r.label}</span>${countHtml}
       </button>`;
   }).join('');
 }
@@ -565,7 +569,6 @@ const seasonUI = [
 
 function renderHikesList() {
   const q = (document.getElementById('hike-search')?.value || '').trim().toLowerCase();
-  const hikerFilter = document.getElementById('hike-hiker-filter')?.value || '';
   const container = document.getElementById('hikes-list');
   if (!container) return;
 
@@ -582,8 +585,11 @@ function renderHikesList() {
   const filtered = [...hikes]
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
     .filter(h => {
-      if (hikerFilter) {
-        const hasHiker = (h.hikers || []).some(hk => String(hk.id) === String(hikerFilter));
+      if (selectedHikerFilter) {
+        const hasHiker = (h.hikers || []).some(hk => {
+          const f = (hk.firstname || '').trim().toLowerCase();
+          return f === selectedHikerFilter;
+        });
         if (!hasHiker) return false;
       }
       if (!q) return true;
