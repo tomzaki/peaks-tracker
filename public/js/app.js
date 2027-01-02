@@ -721,7 +721,7 @@ function renderHikesList() {
                 Strava
               </a>
             ` : ''}
-            <button type="button" onclick="openHikeModal('${h.id}')" title="Edit hike"
+            <button type="button" onclick="openEditHikeModal('${h.id}')" title="Edit hike"
               class="admin-only p-1.5 rounded-lg text-slate-400 hover:text-forest-800 hover:bg-slate-100 transition">
               <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
