@@ -416,119 +416,137 @@ function getThumbKey(r2Key) {
 }
 
 function renderHikesList() {
-  const q = (document.getElementById('hike-search').value || '').trim().toLowerCase();
-  const sorted = [...hikes].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const q = (document.getElementById('hike-search')?.value || '').trim().toLowerCase();
+  const hikerFilter = document.getElementById('hike-hiker-filter')?.value || '';
   const container = document.getElementById('hikes-list');
+  if (!container) return;
 
-  const hikerFilterId = document.getElementById('hike-hiker-filter')?.value || '';
-  const filtered = sorted.filter(h => {
-    if (hikerFilterId && !(h.hikers || []).some(hk => hk.id === hikerFilterId)) return false;
-    if (!q) return true;
-    const peakNames = (h.peaks || []).map(hp => getPeakById(hp.peak_id)?.name || '').join(' ');
-    const hikerNames = (h.hikers || []).map(hk => `${hk.firstname} ${hk.lastname || ''}`).join(' ');
-    return `${h.title} ${h.notes || ''} ${peakNames} ${hikerNames} ${h.date}`.toLowerCase().includes(q);
-  });
+  const seasonBadgeMeta = {
+    spring: { icon: 'sprout',    classes: 'bg-emerald-100 text-emerald-800' },
+    summer: { icon: 'sun',       classes: 'bg-amber-100 text-amber-800' },
+    fall:   { icon: 'leaf',      classes: 'bg-orange-100 text-orange-800' },
+    winter: { icon: 'snowflake', classes: 'bg-sky-100 text-sky-800' }
+  };
+
+  const filtered = [...hikes]
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .filter(h => {
+      if (hikerFilter) {
+        const hasHiker = (h.hikers || []).some(hk => String(hk.id) === String(hikerFilter));
+        if (!hasHiker) return false;
+      }
+      if (!q) return true;
+      const peakNames = (h.peaks || []).map(hp => getPeakById(hp.peak_id)?.name || '').join(' ');
+      const hikerNames = (h.hikers || []).map(hk => `${hk.firstname} ${hk.lastname || ''}`).join(' ');
+      const hay = `${h.title || ''} ${h.notes || ''} ${h.date || ''} ${peakNames} ${hikerNames}`.toLowerCase();
+      return hay.includes(q);
+    });
 
   if (!filtered.length) {
     container.innerHTML = `
-      <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-        <i data-lucide="footprints" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
-        <p class="text-slate-600 font-semibold">No hikes logged yet</p>
-        <p class="text-xs text-slate-400 mt-1">Click "+ Log Hike / Attempt" to add your first adventure.</p>
+      <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-sm">
+        No hikes match your current filters.
       </div>`;
     lucide.createIcons();
     return;
   }
 
   container.innerHTML = filtered.map(h => {
-    
-    const season = getDisplaySeason(h.date);
-    const seasonStyles = {
-      winter: 'bg-sky-100 text-sky-700',
-      spring: 'bg-emerald-100 text-emerald-700',
-      summer: 'bg-amber-100 text-amber-700',
-      fall:   'bg-orange-100 text-orange-700'
-    };
+    const dispSeason = getDisplaySeason(h.date) || 'summer';
+    const sMeta = seasonBadgeMeta[dispSeason] || seasonBadgeMeta.summer;
 
-    const statsParts = [];
-    if (h.distance_mi) statsParts.push(`<span class="inline-flex items-center gap-1"><i data-lucide="ruler" class="w-3.5 h-3.5 text-slate-400"></i> ${Number(h.distance_mi)} mi</span>`);
-    if (h.elevation_gain_ft) statsParts.push(`<span class="inline-flex items-center gap-1"><i data-lucide="trending-up" class="w-3.5 h-3.5 text-slate-400"></i> ${Number(h.elevation_gain_ft).toLocaleString()} ft gain</span>`);
-    if (h.hikers && h.hikers.length) {
-      const names = h.hikers.map(hk => hk.firstname).join(', ');
-      statsParts.push(`<span class="inline-flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i> ${names}</span>`);
-    }
-    const statsRow = statsParts.length
-      ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-500 mt-1.5">${statsParts.join('')}</div>`
+    const seasonPill = `
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${sMeta.classes}">
+        <i data-lucide="${sMeta.icon}" class="w-3 h-3"></i>
+        ${dispSeason}
+      </span>`;
+
+    const gpxBadge = h.simplified_geojson
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <i data-lucide="route" class="w-3 h-3"></i> GPX Route
+        </span>`
       : '';
 
-    const peakChips = (h.peaks || []).map(hp => {
+    const peakBadges = (h.peaks || []).map(hp => {
       const p = getPeakById(hp.peak_id);
       if (!p) return '';
-      if (hp.status === 'reached') {
-        return `<button onclick="focusPeakOnMap(${p.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">
-          <i data-lucide="check" class="w-3 h-3"></i> ${p.name}
-        </button>`;
-      }
-      return `<button onclick="focusPeakOnMap(${p.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition">
-        <i data-lucide="alert-triangle" class="w-3 h-3"></i> ${p.name} (Attempted${hp.reason ? ': ' + hp.reason : ''})
-      </button>`;
+      const reached = hp.status === 'reached';
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+        reached
+          ? 'bg-emerald-100 text-emerald-800'
+          : 'bg-amber-100 text-amber-800'
+      }">
+        <i data-lucide="${reached ? 'check' : 'alert-circle'}" class="w-3 h-3"></i>
+        ${p.name}${!reached && hp.reason ? ` (${hp.reason})` : ''}
+      </span>`;
     }).join('');
 
+    const hikerNames = (h.hikers || []).map(hk => hk.firstname).join(', ');
+    const metricsHtml = [
+      h.distance_mi ? `<span class="inline-flex items-center gap-1"><i data-lucide="footprints" class="w-3.5 h-3.5 text-slate-400"></i>${Number(h.distance_mi)} mi</span>` : '',
+      h.elevation_gain_ft ? `<span class="inline-flex items-center gap-1"><i data-lucide="trending-up" class="w-3.5 h-3.5 text-slate-400"></i>${Number(h.elevation_gain_ft).toLocaleString()} ft gain</span>` : '',
+      hikerNames ? `<span class="inline-flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i>${hikerNames}</span>` : ''
+    ].filter(Boolean).join('');
+
     const photosHtml = (h.photos && h.photos.length)
-      ? `<div class="flex flex-wrap gap-2 mt-3">
+      ? `<div class="flex flex-wrap gap-2 pt-2">
           ${h.photos.map(ph => {
             const fullUrl = `/api/media/${encodeURIComponent(ph.r2_key)}`;
-            const thumbUrl = `/api/media/${encodeURIComponent(getThumbKey(ph.r2_key))}`;
-            return `<img src="${thumbUrl}" loading="lazy" onclick="openLightbox('${fullUrl}')" alt="${ph.caption || h.title}" class="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-pointer hover:opacity-90 transition" />`;
-            // $$$rewrite for thumbanil support -- old code below 
-            //const url = `/api/media/${encodeURIComponent(ph.r2_key)}`;
-            //return `<img src="${url}" loading="lazy" onclick="openLightbox('${url}')" alt="${ph.caption || h.title}" class="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-pointer hover:opacity-90 transition" />`;
+            const thumbKey = typeof getThumbKey === 'function' ? getThumbKey(ph.r2_key) : ph.r2_key;
+            const thumbUrl = `/api/media/${encodeURIComponent(thumbKey)}`;
+            return `<img src="${thumbUrl}" onerror="this.onerror=null;this.src='${fullUrl}';" loading="lazy" onclick="openLightbox('${fullUrl}')" alt="${h.title}" class="w-20 h-20 object-cover rounded-xl border border-slate-200 cursor-pointer hover:opacity-90 transition" />`;
           }).join('')}
         </div>`
       : '';
 
-    const gpxButtons = (h.gpx_r2_key || h.simplified_geojson)
-      ? `<div class="flex flex-wrap gap-2 mt-3">
-          ${h.simplified_geojson ? `
-            <button type="button" onclick="zoomToHikeRoute('${h.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold hover:bg-sky-100 transition">
-              <i data-lucide="map" class="w-3.5 h-3.5"></i> View Route on Map
-            </button>` : ''}
-          ${h.gpx_r2_key ? `
-            <a href="/api/media/${encodeURIComponent(h.gpx_r2_key)}" download class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-100 transition">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download GPX
-            </a>` : ''}
-        </div>`
-      : '';
-
     return `
-      <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-bold text-slate-500 font-mono">${h.date || 'No date'}</span>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${seasonStyles[season]}">
-                ${season}
-              </span>
-              ${h.simplified_geojson ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-forest-100 text-forest-800"><i data-lucide="route" class="w-3 h-3"></i> GPX Route</span>` : ''}
+      <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-xs font-semibold text-slate-500">${h.date || '—'}</span>
+              ${seasonPill}
+              ${gpxBadge}
             </div>
-            <h3 class="text-lg font-extrabold text-forest-800 mt-1">${h.title}</h3>
-            ${statsRow}
+            <h3 class="text-base font-extrabold text-forest-900">${h.title}</h3>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            ${h.strava_url ? `<a href="${h.strava_url}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold flex items-center gap-1 transition"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Strava</a>` : ''}
-            <button onclick="openEditHikeModal('${h.id}')" class="admin-only p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-forest-800 transition" title="Edit">
+
+          <div class="flex items-center gap-1.5 flex-wrap sm:justify-end shrink-0">
+            ${h.simplified_geojson ? `
+              <button type="button" onclick="zoomToHikeRoute('${h.id}')"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition whitespace-nowrap">
+                <i data-lucide="map" class="w-3.5 h-3.5"></i>
+                View on Map
+              </button>
+            ` : ''}
+            ${h.gpx_r2_key ? `
+              <a href="/api/media/${encodeURIComponent(h.gpx_r2_key)}" download
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition whitespace-nowrap">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                Download GPX
+              </a>
+            ` : ''}
+            ${h.strava_url ? `
+              <a href="${h.strava_url}" target="_blank" rel="noopener"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-xs font-semibold transition whitespace-nowrap">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                Strava
+              </a>
+            ` : ''}
+            <button type="button" onclick="openHikeModal('${h.id}')" title="Edit hike"
+              class="admin-only p-1.5 rounded-lg text-slate-400 hover:text-forest-800 hover:bg-slate-100 transition">
               <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
-            <button onclick="deleteHike('${h.id}')" class="admin-only p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition" title="Delete">
+            <button type="button" onclick="deleteHike('${h.id}')" title="Delete hike"
+              class="admin-only p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
-        <div class="flex flex-wrap gap-1.5 mt-3">
-          ${peakChips || '<span class="text-xs italic text-slate-400">No specific 3500 peaks linked (training / scenic hike)</span>'}
-        </div>
-        ${h.notes ? `<p class="text-sm text-slate-600 mt-3 leading-relaxed">${h.notes}</p>` : ''}
-        ${gpxButtons}
+
+        ${metricsHtml ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500">${metricsHtml}</div>` : ''}
+        ${peakBadges ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${peakBadges}</div>` : ''}
+        ${h.notes ? `<p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${h.notes}</p>` : ''}
         ${photosHtml}
       </article>`;
   }).join('');
