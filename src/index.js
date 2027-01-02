@@ -99,55 +99,6 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
-    // POST /api/admin/cleanup-r2 — find (and optionally delete) orphaned R2 objects
-    // Call with ?dryRun=true first to preview what would be deleted
-    if (request.method === 'POST' && pathname === '/api/admin/cleanup-r2') {
-      const dryRun = url.searchParams.get('dryRun') === 'true';
-
-      // 1. Build a Set of every R2 key still referenced by D1
-      const [hikesRes, photosRes] = await Promise.all([
-        env.DB.prepare('SELECT gpx_r2_key FROM hikes WHERE gpx_r2_key IS NOT NULL').all(),
-        env.DB.prepare('SELECT r2_key FROM photos WHERE r2_key IS NOT NULL').all()
-      ]);
-
-      const validKeys = new Set();
-      for (const h of (hikesRes.results || [])) {
-        validKeys.add(h.gpx_r2_key);
-      }
-      for (const p of (photosRes.results || [])) {
-        validKeys.add(p.r2_key);
-        const thumbKey = getThumbKey(p.r2_key);
-        if (thumbKey) validKeys.add(thumbKey);
-      }
-
-      // 2. List all objects currently in R2 (handling pagination)
-      const orphanedKeys = [];
-      let cursor;
-      do {
-        const listed = await env.MEDIA_BUCKET.list({ cursor, limit: 1000 });
-        for (const obj of listed.objects) {
-          if (!validKeys.has(obj.key)) {
-            orphanedKeys.push(obj.key);
-          }
-        }
-        cursor = listed.truncated ? listed.cursor : undefined;
-      } while (cursor);
-
-      // 3. Delete in batches of 1000 unless dryRun is requested
-      if (!dryRun && orphanedKeys.length > 0) {
-        for (let i = 0; i < orphanedKeys.length; i += 1000) {
-          await env.MEDIA_BUCKET.delete(orphanedKeys.slice(i, i + 1000));
-        }
-      }
-
-      return Response.json({
-        dryRun,
-        validCount: validKeys.size,
-        orphanedCount: orphanedKeys.length,
-        orphanedKeys
-      });
-    }
-
     // POST /api/auth/login — verify password and set HttpOnly session cookie
     if (request.method === 'POST' && pathname === '/api/auth/login') {
       const { password } = await request.json().catch(() => ({}));
