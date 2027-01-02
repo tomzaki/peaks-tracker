@@ -75,9 +75,9 @@ function renderMapData() {
     }).addTo(map);
 
     const line = L.polyline(routeCoords, {
-      color: allAttempted ? '#d97706' : '#2563eb',
+      color: allAttempted ? '#d97706' : '#059669',
       weight: 3.5,
-      opacity: showAllRoutes ? 0.85 : 0,
+      opacity: showAllRoutes ? 0.9 : 0,
       dashArray: allAttempted ? '7, 7' : null,
       lineCap: 'round',
       lineJoin: 'round'
@@ -150,7 +150,7 @@ function highlightRoutesForPeak(peakId) {
     const linked = r.peakIds.includes(Number(peakId));
     if (linked) {
       r.casing.setStyle({ weight: 9, opacity: 0.9 });
-      r.layer.setStyle({ weight: 5, opacity: 1, color: r.isAttemptOnly ? '#f59e0b' : '#1d4ed8' });
+      r.layer.setStyle({ weight: 5, opacity: 1, color: r.isAttemptOnly ? '#f59e0b' : '#10b981' });
       r.casing.bringToFront();
       r.layer.bringToFront();
     } else {
@@ -168,8 +168,8 @@ function resetRouteStyles() {
     });
     r.layer.setStyle({
       weight: 3.5,
-      opacity: showAllRoutes ? 0.85 : 0,
-      color: r.isAttemptOnly ? '#d97706' : '#2563eb'
+      opacity: showAllRoutes ? 0.9 : 0,
+      color: r.isAttemptOnly ? '#d97706' : '#059669'
     });
   });
 }
@@ -348,7 +348,7 @@ function openMapPanel(peakId) {
                 : '';
               const titleAttr = hasGps ? 'Hover or tap pin to locate on map' : 'No GPS data in photo';
               const pinBtn = hasGps
-                ? `<button type="button" onclick="event.stopPropagation(); pinPhotoLocation(${ph.lat}, ${ph.lng})" title="Show photo location on map" aria-label="Show photo location on map" class="w-full mt-1 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center transition">
+                ? `<button type="button" onclick="event.stopPropagation(); pinPhotoLocation(${ph.lat}, ${ph.lng})" title="Show photo location on map" aria-label="Show photo location on map" class="md:hidden w-full mt-1 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center transition">
                     <i data-lucide="map-pin" class="w-3 h-3"></i>
                   </button>`
                 : '';
@@ -428,7 +428,16 @@ window.pinPhotoLocation = function(lat, lng) {
   if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
 
   window.showPhotoMarker(latNum, lngNum);
-  map.panTo([latNum, lngNum], { animate: true });
+
+  const panel = document.getElementById('map-panel');
+  const isMobileSheetOpen = window.innerWidth < 768 && panel && !panel.classList.contains('hidden');
+  if (isMobileSheetOpen) {
+    // Shift map target downward by half the bottom sheet height so the pin sits in the visible upper area
+    const targetPoint = map.project([latNum, lngNum], map.getZoom()).add([0, panel.offsetHeight / 2]);
+    map.panTo(map.unproject(targetPoint, map.getZoom()), { animate: true });
+  } else {
+    map.panTo([latNum, lngNum], { animate: true });
+  }
 };
 
 window.hidePhotoMarker = function() {

@@ -212,18 +212,13 @@ function syncHeaderHeight() {
 }
 
 function updateNavPill(tab = currentTab) {
-  const nav = document.getElementById('header-nav');
   const pill = document.getElementById('nav-pill-indicator');
   const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
-  if (!nav || !pill || !activeBtn) return;
-
-  const navRect = nav.getBoundingClientRect();
-  const btnRect = activeBtn.getBoundingClientRect();
-  const offsetLeft = btnRect.left - navRect.left - nav.clientLeft;
+  if (!pill || !activeBtn) return;
 
   pill.style.left = '0px';
-  pill.style.width = `${btnRect.width}px`;
-  pill.style.transform = `translateX(${offsetLeft}px)`;
+  pill.style.width = `${activeBtn.offsetWidth}px`;
+  pill.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
 }
 
 function switchTab(tab, pushHistory = true) {
@@ -1458,6 +1453,7 @@ window.toggleAdminMode = async function() {
   }
 
   const key = prompt('Enter admin password:');
+  document.activeElement?.blur();
   if (!key) return;
 
   try {

@@ -168,7 +168,7 @@ export async function onRequestPost(context) {
 <body class="min-h-screen flex flex-col">
 
   <!-- ==================== TOP NAVIGATION BAR ==================== -->
-  <header id="site-header" class="topo-bg text-white shadow-lg sticky top-0 z-40">
+<header id="site-header" class="topo-bg text-white shadow-lg sticky top-0 z-[1000]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 py-3">
         <!-- Brand -->
@@ -311,51 +311,52 @@ export async function onRequestPost(context) {
 
       <!-- Search & Filters -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
+        
         <div class="relative flex-1 max-w-md">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input id="peak-search" type="text" placeholder="Search peak name, range, or trailhead..." oninput="renderPeaksTable()" class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600" />
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-            <button data-status="all" onclick="setPeakStatusFilter('all')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">All</button>
-            <button data-status="completed" onclick="setPeakStatusFilter('completed')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">Completed</button>
-            <button data-status="remaining" onclick="setPeakStatusFilter('remaining')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">Remaining</button>
-            <button data-status="patch_remaining" onclick="setPeakStatusFilter('patch_remaining')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">Patch Remaining</button>
-            <button data-status="req4" onclick="setPeakStatusFilter('req4')" class="status-filter-btn px-3 py-1.5 rounded-lg transition">Req. Winter 4</button>
+        <div class="flex items-center gap-2 max-w-full overflow-hidden">
+          <div class="flex flex-nowrap overflow-x-auto no-scrollbar items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold gap-1 max-w-full">
+            <button data-status="all" onclick="setPeakStatusFilter('all')" class="status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg transition">All</button>
+            <button data-status="completed" onclick="setPeakStatusFilter('completed')" class="status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg transition">Completed</button>
+            <button data-status="remaining" onclick="setPeakStatusFilter('remaining')" class="status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg transition">Remaining</button>
+            <button data-status="patch_remaining" onclick="setPeakStatusFilter('patch_remaining')" class="status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg transition">Patch Remaining</button>
+            <button data-status="req4" onclick="setPeakStatusFilter('req4')" class="status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg transition">Req. Winter 4</button>
           </div>
-
         </div>
+
       </div>
 
       <!-- Peaks Table -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200/80">
         <div class="overflow-x-auto lg:overflow-visible">
           <table class="peaks-table-sticky w-full text-left border-collapse">
-            <thead class="bg-forest-700 text-white border-b border-forest-800/40">
+            <thead class="text-white border-b border-forest-800/40">
               <tr class="text-left text-xs font-bold uppercase tracking-wider text-white/95 select-none">
-                <th onclick="sortPeaksBy('name')" class="py-3.5 pl-5 pr-3 rounded-tl-xl cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('name')" class="bg-forest-700 py-3.5 pl-5 pr-3 rounded-tl-xl cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Peak <span id="sort-icon-name" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('seasons')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('seasons')" class="bg-forest-700 py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Seasons <span id="sort-icon-seasons" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('elevation')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('elevation')" class="bg-forest-700 py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Elevation <span id="sort-icon-elevation" class="ml-1 text-emerald-200">↓</span>
                 </th>
-                <th onclick="sortPeaksBy('range')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('range')" class="bg-forest-700 py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Range / Area <span id="sort-icon-range" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('status')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('status')" class="bg-forest-700 py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Status <span id="sort-icon-status" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('date')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('date')" class="bg-forest-700 py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Latest Date <span id="sort-icon-date" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('attempts')" class="py-3.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('attempts')" class="bg-forest-700 py-3.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Attempts <span id="sort-icon-attempts" class="ml-1 text-white/40"></span>
                 </th>
-                <th class="py-3.5 pl-3 pr-5 rounded-tr-xl text-right whitespace-nowrap">Actions</th>
+                <th class="bg-forest-700 py-3.5 pl-3 pr-5 rounded-tr-xl text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody id="peaks-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -429,8 +430,8 @@ export async function onRequestPost(context) {
             class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600" />
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <div id="hike-hiker-slicer" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70"></div>
+        <div class="flex items-center gap-2 max-w-full overflow-hidden">
+          <div id="hike-hiker-slicer" class="inline-flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70 max-w-full"></div>
         </div>
       </div>
 
@@ -439,46 +440,62 @@ export async function onRequestPost(context) {
     </section>
 
     <!-- VIEW 3: INTERACTIVE MAP -->
-    <section id="view-map" class="tab-view hidden relative w-full">
+    <section id="view-map" class="tab-view hidden relative w-full overflow-hidden isolate">
       <div id="map"></div>
 
       <!-- Map Overlay Controls (Top Left) -->
       <div class="absolute top-3 left-14 z-[400] flex flex-wrap items-center gap-2">
-        <button id="toggle-routes-btn" onclick="toggleAllRoutes()" class="px-3 py-2 rounded-xl bg-white/95 backdrop-blur shadow-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition">
+        <button id="toggle-routes-btn" onclick="toggleAllRoutes()" class="px-3 py-2 rounded-xl bg-white/95 backdrop-blur shadow-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition whitespace-nowrap">
           <i data-lucide="eye" class="w-3.5 h-3.5 text-forest-700"></i>
-          <span>All Routes: On</span>
+          <span>Routes: On</span>
         </button>
-        <button onclick="resetMapSelection()" class="px-3 py-2 rounded-xl bg-white/95 backdrop-blur shadow-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition">
+        <button id="toggle-peaks-btn" onclick="toggleAllPeaks()" class="px-3 py-2 rounded-xl bg-white/95 backdrop-blur shadow-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition whitespace-nowrap">
+          <i data-lucide="eye" class="w-3.5 h-3.5 text-forest-700"></i>
+          <span>Peaks: On</span>
+        </button>
+        <button onclick="resetMapSelection()" class="px-3 py-2 rounded-xl bg-white/95 backdrop-blur shadow-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition whitespace-nowrap">
           <i data-lucide="crosshair" class="w-3.5 h-3.5 text-slate-500"></i>
           <span>Reset View</span>
         </button>
       </div>
 
-      <!-- Legend (Bottom Left) -->
-      <div class="absolute bottom-5 left-3 z-[400] bg-white/95 backdrop-blur rounded-2xl shadow-lg border border-slate-200 p-3 text-xs space-y-1.5">
-        <div class="font-bold text-forest-800 uppercase tracking-wider text-[10px] mb-1">Peak &amp; Route Legend</div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span><span>Completed (Summer)</span></div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-600 ring-2 ring-sky-400 inline-block"></span><span>Completed (Winter)</span></div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span><span>Attempted Only</span></div>
-        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-slate-500 inline-block"></span><span>Remaining</span></div>
-        <div class="border-t border-slate-200 pt-1.5 mt-1.5 space-y-1">
-          <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-slate-600 text-white text-[9px] flex items-center justify-center shrink-0">★</span><span>Required Winter (4)</span></div>
-          <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-slate-600 text-white text-[8px] flex items-center justify-center shrink-0">▲</span><span>Standard Peak (29)</span></div>          
-          <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-rose-700 text-white text-[9px] flex items-center justify-center shrink-0">✕</span><span>Inaccessible (2)</span></div>
+      <!-- Legend (Bottom Left — collapsible on mobile) -->
+      <div class="absolute bottom-4 left-3 z-[400] flex flex-col items-start gap-2">
+        <div id="map-legend-card" class="hidden md:block bg-white/95 backdrop-blur rounded-2xl shadow-lg border border-slate-200 p-3 text-xs space-y-1.5 w-52">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-forest-800 uppercase tracking-wider text-[10px]">Peak &amp; Route Legend</span>
+            <button type="button" onclick="toggleMapLegend()" class="md:hidden text-slate-400 hover:text-slate-600 p-0.5">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block shrink-0"></span><span>Completed (non-winter)</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block shrink-0"></span><span>Completed (winter)</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-600 border-2 border-amber-400 box-border inline-block shrink-0"></span><span>Completed + winter repeat</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-orange-500 inline-block shrink-0"></span><span>Attempted</span></div>
+          <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-slate-500 inline-block shrink-0"></span><span>Remaining</span></div>
+          <div class="border-t border-slate-200 pt-1.5 mt-1.5 space-y-1">
+            <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-slate-600 text-white text-[9px] flex items-center justify-center shrink-0">★</span><span>Required Winter (4)</span></div>
+            <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-slate-600 text-white text-[8px] flex items-center justify-center shrink-0">▲</span><span>Standard Peak (29)</span></div>
+            <div class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-rose-700 text-white text-[9px] flex items-center justify-center shrink-0">✕</span><span>Inaccessible (2)</span></div>
+          </div>
+          <div class="border-t border-slate-200 pt-1.5 mt-1.5 space-y-1">
+            <div class="flex items-center gap-2"><span class="w-5 h-1 bg-blue-600 rounded ring-1 ring-white inline-block shrink-0"></span><span>Reached Route</span></div>
+            <div class="flex items-center gap-2"><span class="w-5 h-0.5 border-t-2 border-dashed border-amber-600 inline-block shrink-0"></span><span>Attempted Route</span></div>
+          </div>
         </div>
-        <div class="border-t border-slate-200 pt-1.5 mt-1.5 space-y-1">
-          <div class="flex items-center gap-2"><span class="w-5 h-1 bg-emerald-600 rounded inline-block"></span><span>Reached Route</span></div>
-          <div class="flex items-center gap-2"><span class="w-5 h-1 bg-amber-500 rounded inline-block" style="border-top: 2px dashed #d97706;"></span><span>Attempted Route</span></div>
-        </div>
+        <button id="map-legend-toggle" type="button" onclick="toggleMapLegend()" class="md:hidden px-3 py-2 rounded-xl bg-white/95 backdrop-blur shadow-md border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition">
+          <i data-lucide="info" class="w-3.5 h-3.5 text-forest-700"></i>
+          <span>Legend</span>
+        </button>
       </div>
 
-      <!-- Right Side Inspector Panel -->
-      <aside id="map-panel" class="hidden absolute top-3 right-3 bottom-5 z-[400] w-80 sm:w-96 bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-slate-200 flex flex-col overflow-hidden">
-        <div class="p-4 bg-forest-800 text-white flex items-start justify-between gap-2">
+      <!-- Inspector Panel (Bottom sheet on mobile, right drawer on md+) -->
+      <aside id="map-panel" class="hidden absolute z-[500] bottom-0 left-0 right-0 max-h-[45dvh] rounded-t-2xl md:top-3 md:right-3 md:bottom-5 md:left-auto md:max-h-none md:w-80 lg:w-96 md:rounded-2xl bg-white/95 backdrop-blur shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+        <div class="p-3.5 md:p-4 bg-forest-800 text-white flex items-start justify-between gap-2 shrink-0">
           <div>
-            <div class="flex items-center gap-2">
-              <h3 id="mp-name" class="text-lg font-extrabold leading-tight">Peak Name</h3>
-              <span id="mp-req4" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-forest-900 text-[10px] font-bold">Req. W4</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 id="mp-name" class="text-base md:text-lg font-extrabold leading-tight">Peak Name</h3>
+              <span id="mp-req4" class="hidden px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold whitespace-nowrap">REQ W4</span>
             </div>
             <p id="mp-meta" class="text-xs text-emerald-200 mt-0.5">0 ft · Range</p>
           </div>
@@ -487,24 +504,13 @@ export async function onRequestPost(context) {
           </button>
         </div>
 
-        <div class="p-4 overflow-y-auto flex-1 space-y-4">
-          <div class="grid grid-cols-2 gap-2">
-            <div id="mp-summer-box" class="p-2.5 rounded-xl border text-xs">
-              <div class="font-bold flex items-center gap-1"><i data-lucide="sun" class="w-3.5 h-3.5"></i> Summer</div>
-              <div id="mp-summer-status" class="mt-1 font-medium">Remaining</div>
-            </div>
-            <div id="mp-winter-box" class="p-2.5 rounded-xl border text-xs">
-              <div class="font-bold flex items-center gap-1"><i data-lucide="snowflake" class="w-3.5 h-3.5"></i> Winter</div>
-              <div id="mp-winter-status" class="mt-1 font-medium">Remaining</div>
-            </div>
-          </div>
+        <div class="p-3.5 md:p-4 overflow-y-auto flex-1 space-y-3.5">
+          <!-- 4-Season Icon Strip + Status Pill -->
+          <div id="mp-status-row" class="flex items-center justify-between gap-2 flex-wrap p-2.5 rounded-xl bg-slate-50 border border-slate-200/80"></div>
 
           <div>
             <div class="flex items-center justify-between mb-2">
               <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Linked Hikes &amp; Routes</h4>
-              <button id="mp-log-btn" class="admin-only text-xs font-semibold text-forest-700 hover:text-forest-900 flex items-center gap-1">
-                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Log
-              </button>
             </div>
             <div id="mp-hikes" class="space-y-2.5"></div>
           </div>
@@ -785,14 +791,6 @@ body {
   box-shadow: 0 0 0 3px #38bdf8, 0 2px 8px rgba(0,0,0,0.4);
 }
 
-/* Leaflet container sizing */
-#map {
-  height: calc(100vh - 68px);
-  min-height: 520px;
-  width: 100%;
-  z-index: 1;
-}
-
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -816,13 +814,67 @@ body:not(.admin-unlocked) .admin-only {
   --header-height: 64px;
 }
 
-/* Sticky table header pinned right under the sticky top navbar */
-.peaks-table-sticky thead th {
-  position: sticky;
-  top: var(--header-height);
-  z-index: 30;
-  background-color: #2d5a43; /* matches bg-forest-700 */
-  box-shadow: 0 1px 0 rgba(20, 40, 32, 0.4);
+/* Custom Map Marker Styling */
+.peak-marker {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 700;
+  font-size: 10px;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.peak-marker:hover,
+.peak-marker.active {
+  transform: scale(1.3);
+  z-index: 1000 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.peak-marker.gold-ring {
+  border: 2.5px solid #fbbf24;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Leaflet container sizing synced to dynamic header height */
+#map {
+  height: calc(100dvh - var(--header-height, 68px));
+  min-height: 420px;
+  width: 100%;
+  z-index: 1;
+}
+
+/* Hide scrollbars on horizontal pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Desktop-only sticky table header floating 20px below navbar with top gap mask */
+@media (min-width: 1024px) {
+  .peaks-table-sticky thead th {
+    position: sticky;
+    top: calc(var(--header-height, 64px) + 20px);
+    z-index: 30;
+    background-color: #2d5a43; /* matches bg-forest-700 */
+    box-shadow: 0 1px 0 rgba(20, 40, 32, 0.4);
+  }
+
+  .peaks-table-sticky thead th::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 20px;
+    background-color: #f4f6f4;
+    pointer-events: none;
+  }
 }
 === END FILE: public/styles.css ===
 
@@ -1188,12 +1240,18 @@ function syncHeaderHeight() {
 }
 
 function updateNavPill(tab = currentTab) {
+  const nav = document.getElementById('header-nav');
   const pill = document.getElementById('nav-pill-indicator');
   const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
-  if (!pill || !activeBtn) return;
+  if (!nav || !pill || !activeBtn) return;
 
-  pill.style.width = `${activeBtn.offsetWidth}px`;
-  pill.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`; // -4 accounts for p-1 (4px) left padding
+  const navRect = nav.getBoundingClientRect();
+  const btnRect = activeBtn.getBoundingClientRect();
+  const offsetLeft = btnRect.left - navRect.left - nav.clientLeft;
+
+  pill.style.left = '0px';
+  pill.style.width = `${btnRect.width}px`;
+  pill.style.transform = `translateX(${offsetLeft}px)`;
 }
 
 function switchTab(tab, pushHistory = true) {
@@ -1287,8 +1345,8 @@ function setPeakStatusFilter(val) {
   peakStatusFilter = val;
   document.querySelectorAll('.status-filter-btn').forEach(b => {
     b.className = b.dataset.status === val
-      ? 'status-filter-btn px-3 py-1.5 rounded-lg bg-white text-forest-800 shadow-sm transition'
-      : 'status-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      ? 'status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg bg-white text-forest-800 shadow-sm transition'
+      : 'status-filter-btn shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
   });
   renderPeaksTable();
 }
@@ -2410,6 +2468,13 @@ function updateAdminUI() {
     btn.title = unlocked ? 'Editing unlocked (click to lock)' : 'Editing locked (click to unlock)';
     lucide.createIcons();
   }
+  requestAnimationFrame(() => {
+    syncHeaderHeight();
+    updateNavPill();
+    if (typeof map !== 'undefined' && map) {
+      map.invalidateSize();
+    }
+  });
 }
 
 window.toggleAdminMode = async function() {
@@ -2575,12 +2640,14 @@ window.mergeAndDownloadGpx = async function() {
 === END FILE: public/js/app.js ===
 
 === FILE: public/js/map.js ===
-// Interactive Leaflet Map (markers, routes, hover/click highlights, right drawer)
+// Interactive Leaflet Map (markers, routes with casing, toggles, collapsible legend, bottom sheet/drawer)
 let map = null;
 let peakMarkers = {};
 let routeLayers = {};
 let showAllRoutes = true;
+let showAllPeaks = true;
 let activePeakId = null;
+let photoHoverMarker = null;
 
 function initOrRefreshMap() {
   if (!map) {
@@ -2610,13 +2677,16 @@ function renderMapData() {
   if (!map) return;
 
   Object.values(peakMarkers).forEach(m => map.removeLayer(m));
-  Object.values(routeLayers).forEach(r => map.removeLayer(r.layer));
+  Object.values(routeLayers).forEach(r => {
+    if (r.casing) map.removeLayer(r.casing);
+    map.removeLayer(r.layer);
+  });
   peakMarkers = {};
   routeLayers = {};
 
   const stats = computePeakStats();
 
-  // Draw Hike Routes from D1 simplified_geojson
+  // Draw Hike Routes from D1 simplified_geojson with white casing halo
   hikes.forEach(h => {
     let routeCoords = null;
     if (h.simplified_geojson) {
@@ -2624,7 +2694,6 @@ function renderMapData() {
         const parsed = typeof h.simplified_geojson === 'string'
           ? JSON.parse(h.simplified_geojson)
           : h.simplified_geojson;
-        // Support both [[lat, lng], ...] and GeoJSON LineString { coordinates: [[lng, lat], ...] }
         if (Array.isArray(parsed)) {
           routeCoords = parsed;
         } else if (parsed && parsed.type === 'LineString' && Array.isArray(parsed.coordinates)) {
@@ -2638,15 +2707,27 @@ function renderMapData() {
 
     const linkedPeaks = h.peaks || [];
     const allAttempted = linkedPeaks.length > 0 && linkedPeaks.every(p => p.status !== 'reached');
+
+    const casing = L.polyline(routeCoords, {
+      color: '#ffffff',
+      weight: 6,
+      opacity: showAllRoutes ? 0.7 : 0,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(map);
+
     const line = L.polyline(routeCoords, {
-      color: allAttempted ? '#d97706' : '#059669',
-      weight: 3,
-      opacity: showAllRoutes ? 0.55 : 0,
-      dashArray: allAttempted ? '6, 6' : null
+      color: allAttempted ? '#d97706' : '#2563eb',
+      weight: 3.5,
+      opacity: showAllRoutes ? 0.85 : 0,
+      dashArray: allAttempted ? '7, 7' : null,
+      lineCap: 'round',
+      lineJoin: 'round'
     }).addTo(map);
 
     line.bindTooltip(`<strong>${h.title}</strong><br>${h.date}`, { sticky: true });
     routeLayers[h.id] = {
+      casing,
       layer: line,
       isAttemptOnly: allAttempted,
       peakIds: linkedPeaks.map(p => Number(p.peak_id))
@@ -2657,18 +2738,24 @@ function renderMapData() {
   PEAKS.forEach(p => {
     const s = stats[p.id];
     if (!s) return;
-    const anyDone = s.summerDone || s.winterDone;
+    const isInaccessible = p.is_accessible === 0;
+    const anyDone = s.totalReached >= 1;
+    const hasWinter = s.winterReached >= 1;
+    const hasRepeatWithWinter = hasWinter && s.totalReached >= 2;
     const attemptedOnly = !anyDone && s.totalAttempts > 0;
 
-    const isInaccessible = p.is_accessible === 0;
-    const bgClass = isInaccessible && !anyDone
-      ? 'bg-rose-700 opacity-75'
-      : anyDone
-        ? 'bg-emerald-600'
-        : attemptedOnly
-          ? 'bg-amber-500'
-          : 'bg-slate-600';
-    const ringClass = s.winterDone ? 'winter-ring' : '';
+    let bgClass = 'bg-slate-500';
+    if (isInaccessible && !anyDone) {
+      bgClass = 'bg-rose-700 opacity-75';
+    } else if (hasWinter && !s.summerDone && s.totalReached === 1) {
+      bgClass = 'bg-blue-600';
+    } else if (anyDone) {
+      bgClass = hasWinter && !s.summerDone ? 'bg-blue-600' : 'bg-emerald-600';
+    } else if (attemptedOnly) {
+      bgClass = 'bg-orange-500';
+    }
+
+    const ringClass = hasRepeatWithWinter ? 'gold-ring' : '';
     const isReqWinter = Boolean(p.is_winter_four);
     const elev = Number(p.elevation || 0);
     const symbol = isInaccessible && !anyDone ? '✕' : (isReqWinter ? '★' : '▲');
@@ -2680,7 +2767,8 @@ function renderMapData() {
       iconAnchor: [12, 12]
     });
 
-    const marker = L.marker([p.lat, p.lng], { icon }).addTo(map);
+    const marker = L.marker([p.lat, p.lng], { icon });
+    if (showAllPeaks) marker.addTo(map);
     marker.bindTooltip(`<strong>${p.name}</strong> · ${elev.toLocaleString()} ft`, { direction: 'top', offset: [0, -10] });
 
     marker.on('mouseover', () => {
@@ -2703,20 +2791,27 @@ function highlightRoutesForPeak(peakId) {
   Object.values(routeLayers).forEach(r => {
     const linked = r.peakIds.includes(Number(peakId));
     if (linked) {
-      r.layer.setStyle({ weight: 6, opacity: 0.95, color: r.isAttemptOnly ? '#f59e0b' : '#10b981' });
+      r.casing.setStyle({ weight: 9, opacity: 0.9 });
+      r.layer.setStyle({ weight: 5, opacity: 1, color: r.isAttemptOnly ? '#f59e0b' : '#1d4ed8' });
+      r.casing.bringToFront();
       r.layer.bringToFront();
     } else {
-      r.layer.setStyle({ weight: 2, opacity: showAllRoutes ? 0.15 : 0 });
+      r.casing.setStyle({ weight: 5, opacity: showAllRoutes ? 0.15 : 0 });
+      r.layer.setStyle({ weight: 2.5, opacity: showAllRoutes ? 0.15 : 0 });
     }
   });
 }
 
 function resetRouteStyles() {
   Object.values(routeLayers).forEach(r => {
+    r.casing.setStyle({
+      weight: 6,
+      opacity: showAllRoutes ? 0.7 : 0
+    });
     r.layer.setStyle({
-      weight: 3,
-      opacity: showAllRoutes ? 0.55 : 0,
-      color: r.isAttemptOnly ? '#d97706' : '#059669'
+      weight: 3.5,
+      opacity: showAllRoutes ? 0.85 : 0,
+      color: r.isAttemptOnly ? '#d97706' : '#2563eb'
     });
   });
 }
@@ -2724,16 +2819,36 @@ function resetRouteStyles() {
 function toggleAllRoutes() {
   showAllRoutes = !showAllRoutes;
   const btn = document.getElementById('toggle-routes-btn');
-  btn.innerHTML = `<i data-lucide="${showAllRoutes ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5 text-forest-700"></i><span>All Routes: ${showAllRoutes ? 'On' : 'Off'}</span>`;
+  btn.innerHTML = `<i data-lucide="${showAllRoutes ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5 text-forest-700"></i><span>Routes: ${showAllRoutes ? 'On' : 'Off'}</span>`;
   if (activePeakId) highlightRoutesForPeak(activePeakId);
   else resetRouteStyles();
   lucide.createIcons();
+}
+
+function toggleAllPeaks() {
+  showAllPeaks = !showAllPeaks;
+  const btn = document.getElementById('toggle-peaks-btn');
+  btn.innerHTML = `<i data-lucide="${showAllPeaks ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5 text-forest-700"></i><span>Peaks: ${showAllPeaks ? 'On' : 'Off'}</span>`;
+  Object.values(peakMarkers).forEach(m => {
+    if (showAllPeaks) m.addTo(map);
+    else if (map.hasLayer(m)) map.removeLayer(m);
+  });
+  lucide.createIcons();
+}
+
+function toggleMapLegend() {
+  const card = document.getElementById('map-legend-card');
+  if (card) {
+    card.classList.toggle('hidden');
+    lucide.createIcons();
+  }
 }
 
 function resetMapSelection() {
   activePeakId = null;
   closeMapPanel();
   resetRouteStyles();
+  window.hidePhotoMarker();
   if (map) map.setView([42.12, -74.34], 10);
 }
 
@@ -2747,7 +2862,6 @@ window.zoomToHikeRoute = function(hikeId) {
       ? JSON.parse(hike.simplified_geojson)
       : hike.simplified_geojson;
 
-    // Support both [[lat, lng], ...] and GeoJSON LineString
     if (Array.isArray(parsed)) {
       routeCoords = parsed;
     } else if (parsed && parsed.type === 'LineString' && Array.isArray(parsed.coordinates)) {
@@ -2760,10 +2874,8 @@ window.zoomToHikeRoute = function(hikeId) {
 
   if (!routeCoords || !routeCoords.length) return;
 
-  // Switch to the Map tab
   switchTab('map');
 
-  // Give Leaflet a moment to unhide & resize before fitting bounds
   setTimeout(() => {
     if (!map) return;
     const bounds = L.latLngBounds(routeCoords);
@@ -2771,7 +2883,6 @@ window.zoomToHikeRoute = function(hikeId) {
       map.fitBounds(bounds, { padding: [48, 48], maxZoom: 14 });
     }
 
-    // Highlight the route temporarily
     const highlight = L.polyline(routeCoords, {
       color: '#0ea5e9',
       weight: 6,
@@ -2790,38 +2901,78 @@ function getThumbKey(r2Key) {
 function openMapPanel(peakId) {
   const p = getPeakById(peakId);
   if (!p) return;
-  const stats = computePeakStats()[p.id];
+  const s = computePeakStats()[p.id];
   const isInaccessible = p.is_accessible === 0;
 
   document.getElementById('mp-name').textContent = p.name;
   document.getElementById('mp-meta').textContent = `${Number(p.elevation || 0).toLocaleString()} ft · ${p.range || 'Catskills'}`;
   document.getElementById('mp-req4').classList.toggle('hidden', !p.is_winter_four);
 
-  const sBox = document.getElementById('mp-summer-box');
-  sBox.className = stats.summerDone
-    ? 'p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs'
-    : 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs';
+  // Build 4-season strip + matching status pill
+  const required = p.is_winter_four ? 2 : 1;
+  let patchDone = 0;
+  let needsWinter = false;
+  if (p.is_winter_four) {
+    if (s.winterReached >= 1) {
+      patchDone = Math.min(s.totalReached, 2);
+    } else {
+      patchDone = Math.min(s.totalReached, 1);
+      needsWinter = true;
+    }
+  } else {
+    patchDone = Math.min(s.totalReached, 1);
+  }
+  const patchComplete = !isInaccessible && patchDone >= required;
+  const anyDone = s.totalReached >= 1;
 
-  document.getElementById('mp-summer-status').textContent = stats.summerDone
-    ? `Completed (${stats.summerDate})`
-    : (isInaccessible ? 'Inaccessible' : 'Remaining');
+  const seasonMeta = [
+    { key: 'spring', label: 'Spring', icon: 'sprout',    active: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+    { key: 'summer', label: 'Summer', icon: 'sun',       active: 'bg-amber-100 text-amber-700 border-amber-200' },
+    { key: 'fall',   label: 'Fall',   icon: 'leaf',      active: 'bg-orange-100 text-orange-700 border-orange-200' },
+    { key: 'winter', label: 'Winter', icon: 'snowflake', active: 'bg-sky-100 text-sky-700 border-sky-200' }
+  ];
 
-  const wBox = document.getElementById('mp-winter-box');
-  wBox.className = stats.winterDone
-    ? 'p-2.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 text-xs'
-    : 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs';
-  
-  document.getElementById('mp-winter-status').textContent = stats.winterDone
-    ? `Completed (${stats.winterDate})`
-    : (isInaccessible ? 'Inaccessible' : 'Remaining');
+  const seasonsStrip = `
+    <div class="inline-flex items-center gap-1 whitespace-nowrap">
+      ${seasonMeta.map(m => {
+        const dateDone = s.seasons[m.key];
+        const isReqWinterUnmet = m.key === 'winter' && p.is_winter_four && !s.winterDone && !isInaccessible;
+        const classes = dateDone
+          ? `${m.active} border`
+          : isReqWinterUnmet
+            ? 'bg-white text-slate-300 border border-dashed border-sky-400'
+            : 'bg-white text-slate-300 border border-slate-200/80';
+        const tip = dateDone
+          ? `${m.label}: ${dateDone}`
+          : isReqWinterUnmet
+            ? `${m.label}: Required for patch`
+            : `${m.label}: Not climbed yet`;
+        return `<span title="${tip}" class="inline-flex items-center justify-center w-6 h-6 rounded-md ${classes} transition">
+          <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
+        </span>`;
+      }).join('')}
+    </div>`;
 
-  document.getElementById('mp-log-btn').onclick = () => openHikeModalForPeak(p.id, false);
+  let statusBadge;
+  if (isInaccessible && !anyDone) {
+    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap"><i data-lucide="lock" class="w-3 h-3 shrink-0"></i> Inaccessible</span>`;
+  } else if (patchComplete) {
+    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap"><i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i> Completed${p.is_winter_four ? ' (2/2)' : ''}</span>`;
+  } else if (p.is_winter_four && patchDone === 1) {
+    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap"><i data-lucide="clock" class="w-3 h-3 shrink-0"></i> ${needsWinter ? 'Needs Winter (1/2)' : 'Needs Repeat (1/2)'}</span>`;
+  } else if (s.totalAttempts > 0) {
+    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap"><i data-lucide="alert-circle" class="w-3 h-3 shrink-0"></i> Attempted</span>`;
+  } else {
+    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap"><i data-lucide="x-circle" class="w-3 h-3 shrink-0 text-slate-400"></i> Remaining</span>`;
+  }
+
+  document.getElementById('mp-status-row').innerHTML = `${seasonsStrip}${statusBadge}`;
 
   const listEl = document.getElementById('mp-hikes');
-  if (!stats.hikes.length) {
+  if (!s.hikes.length) {
     listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-2">No hikes or attempts logged for this peak yet.</div>`;
   } else {
-    listEl.innerHTML = stats.hikes.map(({ hike: h, status, reason }) => {
+    listEl.innerHTML = s.hikes.map(({ hike: h, status, reason }) => {
       const hikerNames = (h.hikers || []).map(hk => hk.firstname).join(', ');
       const metrics = [
         h.distance_mi ? `${Number(h.distance_mi)} mi` : null,
@@ -2829,7 +2980,7 @@ function openMapPanel(peakId) {
       ].filter(Boolean).join(' • ');
 
       const thumbs = (h.photos && h.photos.length)
-        ? `<div class="flex flex-wrap gap-1.5 mt-2">
+        ? `<div class="flex flex-wrap gap-2 mt-2">
             ${h.photos.map(ph => {
               const fullUrl = `/api/media/${encodeURIComponent(ph.r2_key)}`;
               const thumbUrl = `/api/media/${encodeURIComponent(getThumbKey(ph.r2_key))}`;
@@ -2837,8 +2988,16 @@ function openMapPanel(peakId) {
               const hoverAttrs = hasGps
                 ? `onmouseenter="showPhotoMarker(${ph.lat}, ${ph.lng})" onmouseleave="hidePhotoMarker()"`
                 : '';
-              const titleAttr = hasGps ? 'Hover to locate on map' : 'No GPS data in photo';
-              return `<img src="${thumbUrl}" loading="lazy" ${hoverAttrs} title="${titleAttr}" onclick="openLightbox('${fullUrl}')" alt="${h.title}" class="w-12 h-12 object-cover rounded-lg border ${hasGps ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'} cursor-pointer hover:opacity-90 transition" />`;
+              const titleAttr = hasGps ? 'Hover or tap pin to locate on map' : 'No GPS data in photo';
+              const pinBtn = hasGps
+                ? `<button type="button" onclick="event.stopPropagation(); pinPhotoLocation(${ph.lat}, ${ph.lng})" title="Show photo location on map" aria-label="Show photo location on map" class="w-full mt-1 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 flex items-center justify-center transition">
+                    <i data-lucide="map-pin" class="w-3 h-3"></i>
+                  </button>`
+                : '';
+              return `<div class="w-12 flex flex-col items-center">
+                <img src="${thumbUrl}" loading="lazy" ${hoverAttrs} title="${titleAttr}" onclick="openLightbox('${fullUrl}')" alt="${h.title}" class="w-12 h-12 object-cover rounded-lg border ${hasGps ? 'border-rose-300 ring-1 ring-rose-200' : 'border-slate-200'} cursor-pointer hover:opacity-90 transition" />
+                ${pinBtn}
+              </div>`;
             }).join('')}
           </div>`
         : '';
@@ -2886,8 +3045,6 @@ function focusPeakOnMap(peakId) {
   }, 200);
 }
 
-let photoHoverMarker = null;
-
 window.showPhotoMarker = function(lat, lng) {
   if (lat == null || lng == null || !map) return;
   const latNum = Number(lat);
@@ -2904,6 +3061,16 @@ window.showPhotoMarker = function(lat, lng) {
   });
 
   photoHoverMarker = L.marker([latNum, lngNum], { icon, zIndexOffset: 1000 }).addTo(map);
+};
+
+window.pinPhotoLocation = function(lat, lng) {
+  if (lat == null || lng == null || !map) return;
+  const latNum = Number(lat);
+  const lngNum = Number(lng);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
+
+  window.showPhotoMarker(latNum, lngNum);
+  map.panTo([latNum, lngNum], { animate: true });
 };
 
 window.hidePhotoMarker = function() {
