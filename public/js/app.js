@@ -7,11 +7,38 @@ let selectedHikerIds = new Set();
 let currentTab = 'peaks';
 let peakStatusFilter = 'all';
 
+// Peak table sorting state
+let peakSortCol = 'elevation';
+let peakSortDir = 'desc'; // 'asc' | 'desc'
+
 // Modal temp state
 let tempGpxFile = null;
 let tempRoute = null;
 let tempPhotoFiles = [];
 
+
+function sortPeaksBy(col) {
+  if (peakSortCol === col) {
+    peakSortDir = peakSortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    peakSortCol = col;
+    // Default numeric/date columns to descending, text columns to ascending
+    peakSortDir = ['elevation', 'seasons', 'date', 'attempts'].includes(col) ? 'desc' : 'asc';
+  }
+
+  // Update arrow indicators in <thead>
+  document.querySelectorAll('[id^="sort-icon-"]').forEach(el => {
+    el.textContent = '';
+    el.className = 'ml-1 text-slate-300';
+  });
+  const activeIcon = document.getElementById(`sort-icon-${col}`);
+  if (activeIcon) {
+    activeIcon.textContent = peakSortDir === 'asc' ? '↑' : '↓';
+    activeIcon.className = 'ml-1 text-forest-700';
+  }
+
+  renderPeaksTable();
+}
 function isWinterDate(dateStr) {
   if (!dateStr) return false;
   const parts = dateStr.split('-');
@@ -207,7 +234,69 @@ function renderPeaksTable() {
   const q = (document.getElementById('peak-search').value || '').trim().toLowerCase();
   const stats = computePeakStats();
   const rows = [];
-  const sortedPeaks = [...PEAKS].sort((a, b) => Number(b.elevation) - Number(a.elevation));
+
+  const statusRank = p => {
+    const s = stats[p.id];
+    const isInaccessible = p.is_accessible === 0;
+    const anyDone = s.totalReached >= 1;
+    const required = p.is_winter_four ? 2 : 1;
+    const patchDone = p.is_winter_four
+      ? (s.winterReached >= 1 ? Math.min(s.totalReached, 2) : Math.min(s.totalReached, 1))
+      : Math.min(s.totalReached, 1);
+
+    if (!isInaccessible && patchDone >= required) return 4; // Completed
+    if (p.is_winter_four && patchDone === 1) return 3;      // Needs Repeat / Winter (1/2)
+    if (s.totalAttempts > 0) return 2;                      // Attempted
+    if (!isInaccessible) return 1;                          // Remaining
+    return 0;                                               // Inaccessible
+  };
+
+  const countSeasons = p => {
+    const ss = stats[p.id].seasons;
+    return [ss.spring, ss.summer, ss.fall, ss.winter].filter(Boolean).length;
+  };
+
+  const dir = peakSortDir === 'asc' ? 1 : -1;
+  const sortedPeaks = [...PEAKS].sort((a, b) => {
+    const sa = stats[a.id];
+    const sb = stats[b.id];
+    let cmp = 0;
+
+    switch (peakSortCol) {
+      case 'name':
+        cmp = (a.name || '').localeCompare(b.name || '');
+        break;
+      case 'seasons':
+        cmp = countSeasons(a) - countSeasons(b);
+        break;
+      case 'elevation':
+        cmp = Number(a.elevation || 0) - Number(b.elevation || 0);
+        break;
+      case 'range':
+        cmp = (a.range || 'Catskills').localeCompare(b.range || 'Catskills');
+        break;
+      case 'status':
+        cmp = statusRank(a) - statusRank(b);
+        break;
+      case 'date': {
+        const da = sa.lastDate || '';
+        const db = sb.lastDate || '';
+        if (!da && !db) cmp = 0;
+        else if (!da) return 1;  // Keep unclimbed peaks at the bottom regardless of direction
+        else if (!db) return -1;
+        else cmp = da.localeCompare(db);
+        break;
+      }
+      case 'attempts':
+        cmp = sa.totalAttempts - sb.totalAttempts;
+        break;
+      default:
+        cmp = Number(a.elevation || 0) - Number(b.elevation || 0);
+    }
+
+    // Tie-break by elevation descending
+    return cmp !== 0 ? cmp * dir : Number(b.elevation || 0) - Number(a.elevation || 0);
+  });
 
   const seasonMeta = [
     { key: 'spring', label: 'Spring', icon: 'sprout',    active: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
