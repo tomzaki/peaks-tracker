@@ -238,7 +238,6 @@ function renderPeaksTable() {
   const statusRank = p => {
     const s = stats[p.id];
     const isInaccessible = p.is_accessible === 0;
-    const anyDone = s.totalReached >= 1;
     const required = p.is_winter_four ? 2 : 1;
     const patchDone = p.is_winter_four
       ? (s.winterReached >= 1 ? Math.min(s.totalReached, 2) : Math.min(s.totalReached, 1))
@@ -282,7 +281,7 @@ function renderPeaksTable() {
         const da = sa.lastDate || '';
         const db = sb.lastDate || '';
         if (!da && !db) cmp = 0;
-        else if (!da) return 1;  // Keep unclimbed peaks at the bottom regardless of direction
+        else if (!da) return 1;  // Keep unclimbed peaks at the bottom
         else if (!db) return -1;
         else cmp = da.localeCompare(db);
         break;
@@ -310,7 +309,7 @@ function renderPeaksTable() {
     const rangeLabel = p.range || 'Catskills';
     const isInaccessible = p.is_accessible === 0;
 
-    if (q && !(`${p.name} ${rangeLabel}`.toLowerCase().includes(q))) return;
+    if (q && !(`${p.name}${rangeLabel}`.toLowerCase().includes(q))) return;
 
     // Standard 37-climb patch progress for this peak
     const required = p.is_winter_four ? 2 : 1;
@@ -347,70 +346,7 @@ function renderPeaksTable() {
             ? `${m.active} border`
             : isReqWinterUnmet
               ? 'bg-slate-50 text-slate-300 border border-dashed border-sky-400'
-              : 'bg-slate-50 text-slate-300 border border-slate-200/80';
-          const tip = dateDone
-            ? `${m.label}: ${dateDone}`
-            : isReqWinterUnmet
-              ? `${m.label}: Required for patch`
-              : `${m.label}: Not climbed yet`;
-          return `<span title="${tip}" class="inline-flex items-center justify-center w-6 h-6 rounded-md ${classes} transition">
-            <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
-          </span>`;
-        }).join('')}
-      </div>`;
-
-    // Status badge (all single-line with matching icons)
-    let statusBadge;
-    if (isInaccessible && !anyDone) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap"><i data-lucide="lock" class="w-3 h-3 shrink-0"></i> Inaccessible</span>`;
-    } else if (patchComplete) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap"><i data-lucide="check-circle-2" class="w-3 h-3 shrink-0"></i> Completed${p.is_winter_four ? ' (2/2)' : ''}</span>`;
-    } else if (p.is_winter_four && patchDone === 1) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap"><i data-lucide="clock" class="w-3 h-3 shrink-0"></i> ${needsWinter ? 'Needs Winter (1/2)' : 'Needs Repeat (1/2)'}</span>`;
-    } else if (s.totalAttempts > 0) {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 whitespace-nowrap"><i data-lucide="alert-circle" class="w-3 h-3 shrink-0"></i> Attempted</span>`;
-    } else {
-      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap"><i data-lucide="x-circle" class="w-3 h-3 shrink-0 text-slate-400"></i> Remaining</span>`;
-    }
-
-    const reqBadge = p.is_winter_four
-      ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold whitespace-nowrap">REQ W4</span>`
-      : '';
-
-    const safeName = p.name.replace(/'/g, "\\'");
-    const attemptsHtml = s.totalAttempts > 0
-      ? `<button type="button" onclick="viewHikesForPeak('${safeName}')" title="View hikes for ${p.name}" class="px-2 py-0.5 rounded-full text-xs font-bold bg-forest-100 text-forest-800 hover:bg-forest-200 hover:underline transition cursor-pointer">${s.totalAttempts}</button>`
-      : `<span class="px-2 py-0.5 rounded-full text-xs font-bold text-slate-400">0</span>`;
-
-    rows.push(`
-      <tr class="${isInaccessible ? 'opacity-60 bg-slate-50/60' : 'hover:bg-forest-50/60'} transition">
-        <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${p.name}${reqBadge}</td>
-        <td class="py-3 px-4 whitespace-nowrap">${seasonsStrip}</td>
-        <td class="py-3 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">${Number(p.elevation).toLocaleString()} ft</td>
-        <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${rangeLabel}</td>
-        <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
-        <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${s.lastDate || '—'}</td>
-        <td class="py-3 px-4 text-center whitespace-nowrap">${attemptsHtml}</td>
-        <td class="py-3 px-4 text-right whitespace-nowrap">
-          <div class="inline-flex items-center justify-end gap-1">
-            <button type="button" onclick="focusPeakOnMap(${p.id})" title="View on Map" aria-label="View on Map" class="p-1.5 rounded-lg text-forest-700 hover:bg-forest-100 transition">
-              <i data-lucide="map" class="w-4 h-4"></i>
-            </button>
-            <button type="button" onclick="openHikeModalForPeak(${p.id}, ${needsWinter})" title="Log Hike" aria-label="Log Hike" class="admin-only p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </td>
-      </tr>
-    `);
-  });
-
-  document.getElementById('peaks-tbody').innerHTML = rows.length
-    ? rows.join('')
-    : `<tr><td colspan="8" class="py-10 text-center text-slate-400 text-sm">No peaks match your current filters.</td></tr>`;
-
-  lucide.createIcons();
-}
+              : 'bg-slate-50 text-slate-300 border border-
 
 function getThumbKey(r2Key) {
   return r2Key.endsWith('.webp') ? r2Key.replace(/\.webp$/, '_thumb.webp') : r2Key;
