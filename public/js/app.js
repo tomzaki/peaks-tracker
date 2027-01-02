@@ -1484,3 +1484,106 @@ async function compressImageToWebP(fileOrBlob, maxDim = 1600, quality = 0.8) {
   });
 }
 
+/* ==================== ADMIN TOOLS DROPDOWN ==================== */
+window.toggleAdminMenu = function(event) {
+  event.stopPropagation();
+  const menu = document.getElementById('admin-menu-dropdown');
+  if (menu) menu.classList.toggle('hidden');
+};
+
+window.closeAdminMenu = function() {
+  const menu = document.getElementById('admin-menu-dropdown');
+  if (menu) menu.classList.add('hidden');
+};
+
+document.addEventListener('click', (e) => {
+  const wrapper = document.getElementById('admin-menu-wrapper');
+  if (wrapper && !wrapper.contains(e.target)) {
+    window.closeAdminMenu();
+  }
+});
+
+/* ==================== GPX MERGE UTILITY ==================== */
+window.openGpxMergeModal = function() {
+  document.getElementById('gpx-merge-file-1').value = '';
+  document.getElementById('gpx-merge-file-2').value = '';
+  document.getElementById('gpx-merge-filename').value = 'merged-hike.gpx';
+  document.getElementById('gpx-merge-status').textContent = '';
+  document.getElementById('gpx-merge-modal').classList.remove('hidden');
+  lucide.createIcons();
+};
+
+window.closeGpxMergeModal = function() {
+  document.getElementById('gpx-merge-modal').classList.add('hidden');
+};
+
+window.mergeAndDownloadGpx = async function() {
+  const f1 = document.getElementById('gpx-merge-file-1').files[0];
+  const f2 = document.getElementById('gpx-merge-file-2').files[0];
+  const statusEl = document.getElementById('gpx-merge-status');
+  let outName = (document.getElementById('gpx-merge-filename').value || 'merged-hike.gpx').trim();
+  if (!outName.toLowerCase().endsWith('.gpx')) outName += '.gpx';
+
+  if (!f1 || !f2) {
+    statusEl.textContent = 'Please select both GPX files first.';
+    return;
+  }
+
+  try {
+    const parser = new DOMParser();
+    const serializer = new XMLSerializer();
+    const segments = [];
+    let totalPoints = 0;
+
+    for (const file of [f1, f2]) {
+      const text = await file.text();
+      const doc = parser.parseFromString(text, 'text/xml');
+      const trksegs = Array.from(doc.querySelectorAll('trkseg'));
+
+      if (trksegs.length > 0) {
+        trksegs.forEach(seg => {
+          totalPoints += seg.querySelectorAll('trkpt').length;
+          segments.push(serializer.serializeToString(seg));
+        });
+      } else {
+        // Fallback if a GPX has bare <trkpt> elements without a <trkseg> wrapper
+        const pts = Array.from(doc.querySelectorAll('trkpt'));
+        if (pts.length > 0) {
+          totalPoints += pts.length;
+          const ptsXml = pts.map(p => serializer.serializeToString(p)).join('\n      ');
+          segments.push(`<trkseg>\n      ${ptsXml}\n    </trkseg>`);
+        }
+      }
+    }
+
+    if (!segments.length) {
+      statusEl.textContent = 'No trackpoints found in the selected files.';
+      return;
+    }
+
+    const trackName = outName.replace(/\.gpx$/i, '');
+    const mergedXml = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Catskill 3500 Peaks Tracker" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>${trackName}</name>
+    ${segments.join('\n    ')}
+  </trk>
+</gpx>
+`;
+
+    const blob = new Blob([mergedXml], { type: 'application/gpx+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = outName;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    statusEl.textContent = `Merged ${segments.length} segment(s) (${totalPoints.toLocaleString()} points) into ${outName}.`;
+    showToast(`Downloaded ${outName}`);
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = `Merge failed: ${err.message}`;
+  }
+};
+

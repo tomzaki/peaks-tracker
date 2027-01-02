@@ -83,11 +83,42 @@
             </span>
             <span>Log Hike</span>
           </button>
+
+          <!-- Admin Tools Dropdown -->
+          <div class="admin-only relative" id="admin-menu-wrapper">
+            <button type="button" id="admin-menu-btn" onclick="toggleAdminMenu(event)" title="Admin tools"
+              class="h-9 px-3 rounded-xl border border-white/20 text-white/90 hover:bg-white/10 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition whitespace-nowrap">
+              <i data-lucide="wrench" class="w-4 h-4 text-emerald-200"></i>
+              <span class="hidden sm:inline">Tools</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-white/60"></i>
+            </button>
+
+            <div id="admin-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-slate-700">
+              <button type="button" onclick="closeAdminMenu(); openHikersModal();"
+                class="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-forest-50 hover:text-forest-800 flex items-center gap-2.5 transition">
+                <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
+                <span>Manage Hikers</span>
+              </button>
+              <button type="button" onclick="closeAdminMenu(); openCsvModal();"
+                class="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-forest-50 hover:text-forest-800 flex items-center gap-2.5 transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-slate-400"></i>
+                <span>Import CSV</span>
+              </button>
+              <div class="my-1 border-t border-slate-100"></div>
+              <button type="button" onclick="closeAdminMenu(); openGpxMergeModal();"
+                class="w-full px-3.5 py-2 text-left text-xs font-semibold hover:bg-forest-50 hover:text-forest-800 flex items-center gap-2.5 transition">
+                <i data-lucide="git-merge" class="w-4 h-4 text-slate-400"></i>
+                <span>Merge GPX Files</span>
+              </button>
+            </div>
+          </div>
+
           <button type="button" id="admin-toggle-btn" onclick="toggleAdminMode()" title="Editing locked (click to unlock)"
             class="w-9 h-9 rounded-xl border border-white/20 text-white/90 hover:bg-white/10 flex items-center justify-center transition">
             <i data-lucide="lock" class="w-4 h-4 text-white/80"></i>
           </button>
         </div>
+
       </div>
     </div>
   </header>
@@ -277,18 +308,6 @@
 
         <div class="flex items-center gap-2 flex-wrap">
           <div id="hike-hiker-slicer" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70"></div>
-
-          <button type="button" onclick="openHikersModal()"
-            class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-forest-50 hover:border-forest-300 hover:text-forest-800 shadow-sm transition whitespace-nowrap shrink-0">
-            <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i>
-            Manage Hikers
-          </button>
-
-          <button type="button" onclick="openCsvModal()"
-            class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-forest-50 hover:border-forest-300 hover:text-forest-800 shadow-sm transition whitespace-nowrap shrink-0">
-            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-slate-400"></i>
-            Import CSV
-          </button>
         </div>
       </div>
 
@@ -522,6 +541,61 @@
     </form>
     <div id="hikers-manage-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
   </div>
+
+  <!-- ==================== MERGE GPX MODAL ==================== -->
+  <div id="gpx-merge-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-animate bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-6 py-4 bg-forest-800 text-white flex items-center justify-between">
+        <h2 class="text-lg font-bold flex items-center gap-2">
+          <i data-lucide="git-merge" class="w-5 h-5 text-emerald-300"></i>
+          Merge GPX Files
+        </h2>
+        <button type="button" onclick="closeGpxMergeModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-600">
+          Combine two GPX recordings into a single file. Each file's track is kept as its own <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono text-forest-800">&lt;trkseg&gt;</code> so no straight line is drawn between segments.
+        </p>
+
+        <div class="space-y-3">
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">GPX File 1 *</label>
+            <input id="gpx-merge-file-1" type="file" accept=".gpx"
+              class="text-xs w-full text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-forest-100 file:text-forest-800 hover:file:bg-emerald-100 cursor-pointer" />
+          </div>
+
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">GPX File 2 *</label>
+            <input id="gpx-merge-file-2" type="file" accept=".gpx"
+              class="text-xs w-full text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-forest-100 file:text-forest-800 hover:file:bg-emerald-100 cursor-pointer" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Output Filename</label>
+            <input id="gpx-merge-filename" type="text" value="merged-hike.gpx" placeholder="e.g., escarpment-backpack.gpx"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
+          </div>
+        </div>
+
+        <p id="gpx-merge-status" class="text-xs text-slate-500"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeGpxMergeModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button type="button" onclick="mergeAndDownloadGpx()"
+            class="px-4 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Merge &amp; Download
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
   <!-- ==================== PHOTO LIGHTBOX ==================== -->
