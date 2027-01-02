@@ -258,9 +258,15 @@ export default {
       }
       return Response.json({ ok: true, id, r2_key: newKey });
     }
+    
+    // SPA fallback: serve index.html for /hikes and /map on refresh or direct link
+    const isPageRoute = request.method === 'GET' && ['/hikes', '/hikes/', '/map', '/map/'].includes(pathname);
+    if (isPageRoute) {
+      return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
+    }
 
     // Fallback to static assets
     return env.ASSETS.fetch(request);
-    
+
   }  
 };

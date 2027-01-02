@@ -192,7 +192,19 @@ function computePeakStats() {
   return stats;
 }
 
-function switchTab(tab) {
+const TAB_PATHS = {
+  peaks: '/',
+  hikes: '/hikes',
+  map: '/map'
+};
+
+function getTabFromPath(pathname) {
+  if (pathname === '/hikes' || pathname === '/hikes/') return 'hikes';
+  if (pathname === '/map' || pathname === '/map/') return 'map';
+  return 'peaks';
+}
+
+function switchTab(tab, pushHistory = true) {
   currentTab = tab;
   document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
   document.getElementById(`view-${tab}`).classList.remove('hidden');
@@ -200,13 +212,22 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     const isActive = btn.dataset.tab === tab;
     btn.className = isActive
-      ? 'tab-btn px-4 py-2 text-sm font-bold rounded-xl bg-white/15 text-white border border-white/20 shadow-sm transition flex items-center gap-2'
-      : 'tab-btn px-4 py-2 text-sm font-semibold rounded-xl border border-transparent text-emerald-100/80 hover:text-white hover:bg-white/10 transition flex items-center gap-2';
+      ? 'tab-btn px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-emerald-400 text-white bg-white/10 transition flex items-center gap-2'
+      : 'tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-emerald-100/75 hover:text-white hover:bg-white/5 transition flex items-center gap-2';
   });
+
+  if (pushHistory && window.location.pathname !== TAB_PATHS[tab]) {
+    window.history.pushState({ tab }, '', TAB_PATHS[tab]);
+  }
 
   if (tab === 'map') initOrRefreshMap();
   lucide.createIcons();
 }
+
+// Handle browser Back / Forward buttons
+window.addEventListener('popstate', () => {
+  switchTab(getTabFromPath(window.location.pathname), false);
+});
 
 function updateHeaderStats() {
   const stats = computePeakStats();
@@ -1300,7 +1321,7 @@ window.removeHiker = async function(id) {
 window.addEventListener('DOMContentLoaded', async () => {
   updateAdminUI();
   setPeakStatusFilter('all');
-  switchTab('peaks');
+  switchTab(getTabFromPath(window.location.pathname), false);
   try {
     [PEAKS, hikes, HIKERS] = await Promise.all([
       window.PeaksAPI.loadPeaks(),
@@ -1373,8 +1394,11 @@ function updateAdminUI() {
   document.body.classList.toggle('admin-unlocked', unlocked);
   const btn = document.getElementById('admin-toggle-btn');
   if (btn) {
-    btn.textContent = unlocked ? '🔓' : '🔒';
+    btn.innerHTML = unlocked
+      ? `<i data-lucide="unlock" class="w-4 h-4 text-amber-300"></i>`
+      : `<i data-lucide="lock" class="w-4 h-4 text-white/80"></i>`;
     btn.title = unlocked ? 'Editing unlocked (click to lock)' : 'Editing locked (click to unlock)';
+    lucide.createIcons();
   }
 }
 
