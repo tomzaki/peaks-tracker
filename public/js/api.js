@@ -1,16 +1,9 @@
 // Cloudflare D1 + R2 API layer + client-side GPX parser
-function getAuthHeaders(extra = {}) {
-  const key = localStorage.getItem('peaks_admin_key') || '';
-  return key ? { ...extra, 'X-Admin-Key': key } : { ...extra };
-}
 
 function handleAuthFailure(res) {
   if (res.status === 401) {
-    localStorage.removeItem('peaks_admin_key');
-    document.body.classList.remove('admin-unlocked');
-    const btn = document.getElementById('admin-toggle-btn');
-    if (btn) btn.textContent = '🔒';
-    throw new Error('Editing is locked — please click Unlock.');
+    if (typeof setAdminUnlockedState === 'function') setAdminUnlockedState(false);
+    throw new Error('Session expired — please unlock editing again.');
   }
 }
 
@@ -33,17 +26,30 @@ window.PeaksAPI = {
     return await res.json();
   },
 
-  async verifyAdmin(key) {
-    const res = await fetch('/api/auth/verify', {
-      headers: { 'X-Admin-Key': key }
+  async checkAuthStatus() {
+    const res = await fetch('/api/auth/status');
+    if (!res.ok) return false;
+    const data = await res.json();
+    return Boolean(data.authenticated);
+  },
+
+  async login(password) {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password })
     });
     return res.ok;
+  },
+
+  async logout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
   },
 
   async createHiker(firstname, lastname = '') {
     const res = await fetch('/api/hikers', {
       method: 'POST',
-      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ firstname, lastname })
     });
     handleAuthFailure(res);
@@ -54,7 +60,7 @@ window.PeaksAPI = {
   async updateHiker(id, firstname, lastname) {
     const res = await fetch(`/api/hikers/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ firstname, lastname })
     });
     handleAuthFailure(res);
@@ -64,8 +70,7 @@ window.PeaksAPI = {
 
   async deleteHiker(id) {
     const res = await fetch(`/api/hikers/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
+      method: 'DELETE'
     });
     handleAuthFailure(res);
     if (!res.ok) throw new Error(`DELETE /api/hikers/${id} failed (${res.status})`);
@@ -75,7 +80,7 @@ window.PeaksAPI = {
   async createHike(payload) {
     const res = await fetch('/api/hikes', {
       method: 'POST',
-      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
     handleAuthFailure(res);
@@ -86,7 +91,7 @@ window.PeaksAPI = {
   async updateHike(id, payload) {
     const res = await fetch(`/api/hikes/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
     handleAuthFailure(res);
@@ -96,8 +101,7 @@ window.PeaksAPI = {
 
   async deleteHike(id) {
     const res = await fetch(`/api/hikes/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
+      method: 'DELETE'
     });
     handleAuthFailure(res);
     if (!res.ok) throw new Error(`DELETE /api/hikes/${id} failed (${res.status})`);
@@ -110,7 +114,6 @@ window.PeaksAPI = {
     if (customKey) formData.append('key', customKey);
     const res = await fetch('/api/upload', {
       method: 'POST',
-      headers: getAuthHeaders(),
       body: formData
     });
     handleAuthFailure(res);
@@ -121,8 +124,7 @@ window.PeaksAPI = {
 
   async deletePhoto(id) {
     const res = await fetch(`/api/photos/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
+      method: 'DELETE'
     });
     handleAuthFailure(res);
     if (!res.ok) throw new Error(`DELETE /api/photos/${id} failed (${res.status})`);

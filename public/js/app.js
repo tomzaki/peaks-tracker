@@ -1358,11 +1358,16 @@ window.addEventListener('DOMContentLoaded', async () => {
   syncHeaderHeight();
   requestAnimationFrame(() => updateNavPill());
   try {
-    [PEAKS, hikes, HIKERS] = await Promise.all([
+    const [peaksData, hikesData, hikersData, authed] = await Promise.all([
       window.PeaksAPI.loadPeaks(),
       window.PeaksAPI.loadHikes(),
-      window.PeaksAPI.loadHikers()
+      window.PeaksAPI.loadHikers(),
+      window.PeaksAPI.checkAuthStatus()
     ]);
+    PEAKS = peaksData;
+    hikes = hikesData;
+    HIKERS = hikersData;
+    setAdminUnlockedState(authed);
   } catch (err) {
     console.error(err);
     showToast('Failed to load data from Cloudflare API.');
@@ -1420,34 +1425,38 @@ window.removeExistingPhoto = async function(hikeId, photoId) {
   }
 };
 
+let adminUnlocked = false;
+
 function isAdminUnlocked() {
-  return Boolean(localStorage.getItem('peaks_admin_key'));
+  return adminUnlocked;
+}
+
+function setAdminUnlockedState(unlocked) {
+  adminUnlocked = Boolean(unlocked);
+  updateAdminUI();
 }
 
 function updateAdminUI() {
-  const unlocked = isAdminUnlocked();
-  document.body.classList.toggle('admin-unlocked', unlocked);
+  document.body.classList.toggle('admin-unlocked', adminUnlocked);
   const btn = document.getElementById('admin-toggle-btn');
   if (btn) {
-    btn.innerHTML = unlocked
+    btn.innerHTML = adminUnlocked
       ? `<i data-lucide="unlock" class="w-4 h-4 text-amber-300"></i>`
       : `<i data-lucide="lock" class="w-4 h-4 text-white/80"></i>`;
-    btn.title = unlocked ? 'Editing unlocked (click to lock)' : 'Editing locked (click to unlock)';
+    btn.title = adminUnlocked ? 'Editing unlocked (click to lock)' : 'Editing locked (click to unlock)';
     lucide.createIcons();
   }
   requestAnimationFrame(() => {
     syncHeaderHeight();
     updateNavPill();
-    if (typeof map !== 'undefined' && map) {
-      map.invalidateSize();
-    }
+    if (typeof map !== 'undefined' && map) map.invalidateSize();
   });
 }
 
 window.toggleAdminMode = async function() {
-  if (isAdminUnlocked()) {
-    localStorage.removeItem('peaks_admin_key');
-    updateAdminUI();
+  if (adminUnlocked) {
+    await window.PeaksAPI.logout();
+    setAdminUnlockedState(false);
     showToast('Read-only mode enabled.');
     return;
   }
@@ -1457,15 +1466,12 @@ window.toggleAdminMode = async function() {
   if (!key) return;
 
   try {
-    const res = await fetch('/api/auth/verify', {
-      headers: { 'X-Admin-Key': key }
-    });
-    if (!res.ok) {
+    const ok = await window.PeaksAPI.login(key);
+    if (!ok) {
       showToast('Incorrect password.');
       return;
     }
-    localStorage.setItem('peaks_admin_key', key);
-    updateAdminUI();
+    setAdminUnlockedState(true);
     showToast('Editing unlocked.');
   } catch (err) {
     showToast('Could not verify password right now.');

@@ -1,22 +1,116 @@
+const SESSION_COOKIE_NAME = 'peaks_session';
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+
+function parseCookies(cookieHeader) {
+  const cookies = {};
+  if (!cookieHeader) return cookies;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    cookies[key] = decodeURIComponent(val);
+  }
+  return cookies;
+}
+
+async function isAuthenticated(request, env) {
+  const cookies = parseCookies(request.headers.get('Cookie'));
+  const token = cookies[SESSION_COOKIE_NAME];
+  if (!token) return false;
+
+  const row = await env.DB.prepare(
+    'SELECT expires_at FROM sessions WHERE token = ?'
+  ).bind(token).first();
+
+  if (!row) return false;
+  if (Date.now() > row.expires_at) {
+    // Clean up expired session
+    await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+    return false;
+  }
+  return true;
+}
+
+// Timing-safe string comparison so attackers can't measure character match timing
+async function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const enc = new TextEncoder();
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b))
+  ]);
+  const viewA = new Uint8Array(hashA);
+  const viewB = new Uint8Array(hashB);
+  let diff = 0;
+  for (let i = 0; i < viewA.length; i++) {
+    diff |= viewA[i] ^ viewB[i];
+  }
+  return diff === 0;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
 
-    // Public GET requests are always allowed (viewing peaks, hikes, map, media)
+    // POST /api/auth/login — verify password and set HttpOnly session cookie
+    if (request.method === 'POST' && pathname === '/api/auth/login') {
+      const { password } = await request.json().catch(() => ({}));
+      const ok = env.ADMIN_PASSWORD && await safeEqual(password, env.ADMIN_PASSWORD);
+      if (!ok) {
+        return Response.json({ error: 'Invalid password' }, { status: 401 });
+      }
+
+      const token = crypto.randomUUID() + '-' + crypto.randomUUID();
+      const now = Date.now();
+      const expiresAt = now + SESSION_TTL_SECONDS * 1000;
+
+      await env.DB.prepare(
+        'INSERT INTO sessions (token, created_at, expires_at) VALUES (?, ?, ?)'
+      ).bind(token, now, expiresAt).run();
+
+      const isLocal = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+      const cookie = [
+        `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+        'HttpOnly',
+        'Path=/',
+        'SameSite=Strict',
+        `Max-Age=${SESSION_TTL_SECONDS}`,
+        isLocal ? '' : 'Secure'
+      ].filter(Boolean).join('; ');
+
+      return Response.json({ ok: true }, {
+        headers: { 'Set-Cookie': cookie }
+      });
+    }
+
+    // POST /api/auth/logout — delete session from D1 and clear cookie
+    if (request.method === 'POST' && pathname === '/api/auth/logout') {
+      const cookies = parseCookies(request.headers.get('Cookie'));
+      const token = cookies[SESSION_COOKIE_NAME];
+      if (token) {
+        await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(token).run();
+      }
+      return Response.json({ ok: true }, {
+        headers: {
+          'Set-Cookie': `${SESSION_COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Strict; Max-Age=0`
+        }
+      });
+    }
+
+    // GET /api/auth/status — lets the UI check if the browser has a valid session
+    if (request.method === 'GET' && pathname === '/api/auth/status') {
+      const authed = await isAuthenticated(request, env);
+      return Response.json({ authenticated: authed });
+    }
+
+    // Protect all non-GET /api/* routes (except login/logout handled above)
     if (pathname.startsWith('/api/') && request.method !== 'GET') {
-      const token = request.headers.get('X-Admin-Key');
-      if (!env.ADMIN_PASSWORD || token !== env.ADMIN_PASSWORD) {
+      const authed = await isAuthenticated(request, env);
+      if (!authed) {
         return Response.json({ error: 'Unauthorized: admin access required' }, { status: 401 });
       }
-    }
-    // GET /api/auth/verify — lets the UI validate the admin password before unlocking
-    if (request.method === 'GET' && pathname === '/api/auth/verify') {
-      const token = request.headers.get('X-Admin-Key');
-      if (!env.ADMIN_PASSWORD || token !== env.ADMIN_PASSWORD) {
-        return Response.json({ ok: false }, { status: 401 });
-      }
-      return Response.json({ ok: true });
     }
 
     // GET /api/peaks
