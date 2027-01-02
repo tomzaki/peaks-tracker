@@ -7,6 +7,15 @@ function getThumbKey(r2Key) {
   return r2Key.replace(/\.[^/.]+$/, '') + '_thumb.webp';
 }
 
+function sanitizeMediaKey(rawKey) {
+  if (!rawKey || typeof rawKey !== 'string') return null;
+  const key = rawKey.trim();
+  if (!key || key.length > 256) return null;
+  if (key.startsWith('/') || key.includes('\\') || key.includes('..')) return null;
+  if (!/^[a-zA-Z0-9._\-/]+$/.test(key)) return null;
+  return key;
+}
+
 function buildHikeRelationStatements(db, hikeId, { peaks = [], hiker_ids = [], photos = [] }) {
   const stmts = [];
 
@@ -242,6 +251,15 @@ export default {
       const id = pathname.split('/').pop();
       const body = await request.json();
 
+      if (body.gpx_r2_key) {
+        const existing = await env.DB.prepare(
+          'SELECT gpx_r2_key FROM hikes WHERE id = ?'
+        ).bind(id).first();
+        if (existing?.gpx_r2_key && existing.gpx_r2_key !== body.gpx_r2_key) {
+          await env.MEDIA_BUCKET.delete(existing.gpx_r2_key);
+        }
+      }
+
       const statements = [
         env.DB.prepare(`
           UPDATE hikes
@@ -304,13 +322,26 @@ export default {
       return Response.json({ ok: true });
     }
 
-    // POST /api/upload
+// POST /api/upload
     if (request.method === 'POST' && pathname === '/api/upload') {
       const formData = await request.formData();
       const file = formData.get('file');
       if (!file) return Response.json({ error: 'No file provided' }, { status: 400 });
+
       const customKey = formData.get('key');
-      const key = customKey ? String(customKey) : `${crypto.randomUUID()}-${file.name}`;
+      let key;
+      if (customKey) {
+        key = sanitizeMediaKey(String(customKey));
+        if (!key) {
+          return Response.json({ error: 'Invalid upload key' }, { status: 400 });
+        }
+      } else {
+        const safeName = String(file.name || 'file')
+          .replace(/[^a-zA-Z0-9._-]/g, '_')
+          .slice(-120);
+        key = `${crypto.randomUUID()}-${safeName}`;
+      }
+
       await env.MEDIA_BUCKET.put(key, file.stream(), {
         httpMetadata: { contentType: file.type }
       });
@@ -319,7 +350,17 @@ export default {
 
     // GET /api/media/:key — stream uploaded photos (or GPX files) from R2
     if (request.method === 'GET' && pathname.startsWith('/api/media/')) {
-      const key = decodeURIComponent(pathname.slice('/api/media/'.length));
+      let decoded;
+      try {
+        decoded = decodeURIComponent(pathname.slice('/api/media/'.length));
+      } catch {
+        return new Response('Bad request', { status: 400 });
+      }
+      const key = sanitizeMediaKey(decoded);
+      if (!key) {
+        return new Response('Invalid media key', { status: 400 });
+      }
+
       const object = await env.MEDIA_BUCKET.get(key);
       if (!object) {
         return new Response('Not found', { status: 404 });
@@ -371,20 +412,6 @@ export default {
 
       await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(photoId).run();
       return Response.json({ ok: true });
-    }
-
-    // PUT /api/photos/:id/key — replace r2_key after optimizing an existing photo
-    if (request.method === 'PUT' && pathname.startsWith('/api/photos/') && pathname.endsWith('/key')) {
-      const id = pathname.split('/')[3];
-      const { r2_key: newKey } = await request.json();
-      const old = await env.DB.prepare('SELECT r2_key FROM photos WHERE id = ?').bind(id).first();
-      if (!old) return Response.json({ error: 'Photo not found' }, { status: 404 });
-
-      await env.DB.prepare('UPDATE photos SET r2_key = ? WHERE id = ?').bind(newKey, id).run();
-      if (old.r2_key && old.r2_key !== newKey && env.MEDIA_BUCKET) {
-        await env.MEDIA_BUCKET.delete(old.r2_key);
-      }
-      return Response.json({ ok: true, id, r2_key: newKey });
     }
     
     // SPA fallback: serve index.html for /hikes and /map on refresh or direct link
