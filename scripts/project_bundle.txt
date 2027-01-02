@@ -127,7 +127,7 @@ export async function onRequestPost(context) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Catskill 3500 Tracker</title>
+  <title>Catskill 3500' Peaks Tracker</title>
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -170,42 +170,36 @@ export async function onRequestPost(context) {
   <!-- ==================== TOP NAVIGATION BAR ==================== -->
   <header class="topo-bg text-white shadow-lg sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
-        <!-- Brand & Progress Pills -->
-        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
-              <i data-lucide="mountain" class="w-5 h-5 text-emerald-300"></i>
-            </div>
-            <div>
-              <h1 class="text-lg font-extrabold tracking-tight leading-none">Catskill 3500 Tracker</h1>
-              <p class="text-[11px] text-emerald-200/80 font-medium mt-0.5">Personal Summit &amp; Route Log</p>
-            </div>
+      <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 py-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center">
+            <i data-lucide="mountain" class="w-5 h-5 text-emerald-300"></i>
           </div>
-
-          <!-- Progress Stats Pills -->
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <div class="px-3 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/15 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span class="text-emerald-100">Peaks:</span>
-              <span id="stat-overall" class="font-bold text-white">0 / 35</span>
-            </div>
-            <div class="px-3 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/15 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-              <span class="text-sky-100">Winter:</span>
-              <span id="stat-winter" class="font-bold text-white">0 / 35</span>
-              <span id="stat-req-winter" class="text-[10px] text-sky-200/90">(Req 4: 0/4)</span>
-            </div>
-            <div class="px-3 py-1.5 rounded-full bg-white/10 backdrop-blur border border-white/15 flex items-center gap-1.5">
-              <i data-lucide="footprints" class="w-3.5 h-3.5 text-amber-300"></i>
-              <span class="text-slate-100">Hikes:</span>
-              <span id="stat-hikes" class="font-bold text-white">0</span>
-            </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight leading-none">Catskill 3500' Peaks</h1>
+            <p class="text-[11px] text-emerald-200/80 font-medium mt-0.5">Personal Tracker</p>
           </div>
         </div>
 
+        <!-- Centered Tab Navigation -->
+        <nav class="order-3 lg:order-2 w-full lg:w-auto flex items-center justify-center gap-1 border-t border-white/10 pt-2 lg:border-t-0 lg:pt-0">
+          <button data-tab="peaks" onclick="switchTab('peaks')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl border border-transparent transition flex items-center gap-2">
+            <i data-lucide="list-checks" class="w-4 h-4"></i>
+            <span>Peaks List</span>
+          </button>
+          <button data-tab="hikes" onclick="switchTab('hikes')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl border border-transparent transition flex items-center gap-2">
+            <i data-lucide="route" class="w-4 h-4"></i>
+            <span>Hike Reports</span>
+          </button>
+          <button data-tab="map" onclick="switchTab('map')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-xl border border-transparent transition flex items-center gap-2">
+            <i data-lucide="map" class="w-4 h-4"></i>
+            <span>Interactive Map</span>
+          </button>
+        </nav>
+
         <!-- Primary Action Buttons -->
-        <div class="flex items-center gap-2">
+        <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
           <button onclick="openCsvModal()" class="admin-only px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Import CSV</span>
@@ -214,27 +208,12 @@ export async function onRequestPost(context) {
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Log Hike / Attempt</span>
           </button>
-          <button type="button" id="admin-toggle-btn" onclick="toggleAdminMode()" class="px-3 py-2 rounded-xl border border-white/20 text-xs font-semibold text-white/90 hover:bg-white/10 transition">
-            🔒
+          <button type="button" id="admin-toggle-btn" onclick="toggleAdminMode()" title="Editing locked (click to unlock)"
+            class="w-9 h-9 rounded-xl border border-white/20 text-white/90 hover:bg-white/10 flex items-center justify-center transition">
+            <i data-lucide="lock" class="w-4 h-4 text-white/80"></i>
           </button>
         </div>
       </div>
-
-      <!-- Tab Navigation -->
-      <nav class="flex items-center gap-1 border-t border-white/10 pt-2">
-        <button data-tab="peaks" onclick="switchTab('peaks')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-2">
-          <i data-lucide="list-checks" class="w-4 h-4"></i>
-          <span>Peaks List</span>
-        </button>
-        <button data-tab="hikes" onclick="switchTab('hikes')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-2">
-          <i data-lucide="route" class="w-4 h-4"></i>
-          <span>Hike Reports</span>
-        </button>
-        <button data-tab="map" onclick="switchTab('map')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-2">
-          <i data-lucide="map" class="w-4 h-4"></i>
-          <span>Interactive Map</span>
-        </button>
-      </nav>
     </div>
   </header>
 
@@ -293,7 +272,7 @@ export async function onRequestPost(context) {
           </div>
           <div class="mt-2 flex items-baseline gap-2">
             <span id="card-entries-done" class="text-2xl font-extrabold text-forest-800">0 / 70</span>
-            <span class="text-xs text-slate-500">Summer + Winter list</span>
+            <span class="text-xs text-slate-500">Summer + Winter</span>
           </div>
           <div class="w-full h-2 bg-slate-100 rounded-full mt-2.5 overflow-hidden">
             <div id="bar-total" class="h-full bg-forest-700 rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -321,33 +300,33 @@ export async function onRequestPost(context) {
       </div>
 
       <!-- Peaks Table -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
-            <thead class="bg-forest-800 text-white border-b border-forest-900">
+            <thead class="bg-forest-700 text-white border-b border-forest-800/40">
               <tr class="text-left text-xs font-bold uppercase tracking-wider text-white/95 select-none">
-                <th onclick="sortPeaksBy('name')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('name')" class="py-3.5 pl-5 pr-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Peak <span id="sort-icon-name" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('seasons')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('seasons')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Seasons <span id="sort-icon-seasons" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('elevation')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
-                  Elevation <span id="sort-icon-elevation" class="ml-1 text-emerald-300">↓</span>
+                <th onclick="sortPeaksBy('elevation')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Elevation <span id="sort-icon-elevation" class="ml-1 text-emerald-200">↓</span>
                 </th>
-                <th onclick="sortPeaksBy('range')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('range')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Range / Area <span id="sort-icon-range" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('status')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('status')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Status <span id="sort-icon-status" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('date')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('date')" class="py-3.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Latest Date <span id="sort-icon-date" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('attempts')" class="py-2.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                <th onclick="sortPeaksBy('attempts')" class="py-3.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
                   Attempts <span id="sort-icon-attempts" class="ml-1 text-white/40"></span>
                 </th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap">Actions</th>
+                <th class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody id="peaks-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -409,6 +388,7 @@ export async function onRequestPost(context) {
           <div id="hk-stat-seasons-bar" class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex gap-px"></div>
           <div id="hk-stat-seasons-legend" class="grid grid-cols-4 gap-1"></div>
         </div>
+      </div>
 
       <!-- Search & Segmented Hiker Slicer Bar -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col xl:flex-row xl:items-center gap-3 justify-between">
@@ -422,8 +402,8 @@ export async function onRequestPost(context) {
           <div id="hike-hiker-slicer" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70"></div>
 
           <button type="button" onclick="openHikersModal()"
-            class="admin-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:border-forest-300 hover:text-forest-800 shadow-sm transition whitespace-nowrap shrink-0">
-            <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
+            class="admin-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-forest-50 hover:border-forest-300 hover:text-forest-800 shadow-sm transition whitespace-nowrap shrink-0">
+            <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400"></i>
             Manage Hikers
           </button>
         </div>
@@ -728,7 +708,7 @@ body {
 
 /* Leaflet container sizing */
 #map {
-  height: calc(100vh - 148px);
+  height: calc(100vh - 68px);
   min-height: 520px;
   width: 100%;
   z-index: 1;
@@ -934,12 +914,12 @@ function renderHikerSlicer() {
   if (!el) return;
 
   const roster = [
-    { key: '',         label: 'All',      match: null },
-    { key: 'tom z',    label: 'Tom Z',    match: (f, l) => f === 'tom' && l.startsWith('z') },
-    { key: 'jamie k',  label: 'Jamie K',  match: (f, l) => f === 'jamie' && l.startsWith('k') },
-    { key: 'alaina z', label: 'Alaina Z', match: (f, l) => f === 'alaina' && l.startsWith('z') },
-    { key: 'faith z',  label: 'Faith Z',  match: (f, l) => f === 'faith' && l.startsWith('z') },
-    { key: 'chris k',  label: 'Chris K',  match: (f, l) => f === 'chris' && l.startsWith('k') }
+    { key: '',       label: 'All',    match: null },
+    { key: 'tom',    label: 'Tom',    match: (f, l) => f === 'tom' && l.startsWith('z') },
+    { key: 'jamie',  label: 'Jamie',  match: (f, l) => f === 'jamie' && l.startsWith('k') },
+    { key: 'alaina', label: 'Alaina', match: (f, l) => f === 'alaina' && l.startsWith('z') },
+    { key: 'faith',  label: 'Faith',  match: (f, l) => f === 'faith' && l.startsWith('z') },
+    { key: 'chris',  label: 'Chris',  match: (f, l) => f === 'chris' && l.startsWith('k') }
   ];
 
   // Count unique reached peaks per hiker
@@ -964,17 +944,21 @@ function renderHikerSlicer() {
   el.innerHTML = roster.map(r => {
     const active = selectedHikerFilter === r.key;
     const countHtml = r.key
-      ? `<span class="ml-1 text-[11px] font-bold ${active ? 'text-emerald-700' : 'text-slate-400'}">${peakSets[r.key].size}</span>`
+      ? `<span class="inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full text-[10px] font-bold tabular-nums ${
+          active
+            ? 'bg-emerald-100 text-emerald-800'
+            : 'bg-slate-200/80 text-slate-600'
+        }">${peakSets[r.key].size}</span>`
       : '';
 
     return `
       <button type="button" onclick="setHikerFilter('${r.key}')"
-        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
           active
             ? 'bg-white text-forest-900 shadow-sm'
             : 'text-slate-600 hover:text-forest-900 hover:bg-white/60'
         }">
-        ${r.label}${countHtml}
+        <span>${r.label}</span>${countHtml}
       </button>`;
   }).join('');
 }
@@ -1092,7 +1076,19 @@ function computePeakStats() {
   return stats;
 }
 
-function switchTab(tab) {
+const TAB_PATHS = {
+  peaks: '/',
+  hikes: '/hikes',
+  map: '/map'
+};
+
+function getTabFromPath(pathname) {
+  if (pathname === '/hikes' || pathname === '/hikes/') return 'hikes';
+  if (pathname === '/map' || pathname === '/map/') return 'map';
+  return 'peaks';
+}
+
+function switchTab(tab, pushHistory = true) {
   currentTab = tab;
   document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
   document.getElementById(`view-${tab}`).classList.remove('hidden');
@@ -1104,9 +1100,18 @@ function switchTab(tab) {
       : 'tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-emerald-100/75 hover:text-white hover:bg-white/5 transition flex items-center gap-2';
   });
 
+  if (pushHistory && window.location.pathname !== TAB_PATHS[tab]) {
+    window.history.pushState({ tab }, '', TAB_PATHS[tab]);
+  }
+
   if (tab === 'map') initOrRefreshMap();
   lucide.createIcons();
 }
+
+// Handle browser Back / Forward buttons
+window.addEventListener('popstate', () => {
+  switchTab(getTabFromPath(window.location.pathname), false);
+});
 
 function updateHeaderStats() {
   const stats = computePeakStats();
@@ -1136,12 +1141,6 @@ function updateHeaderStats() {
   });
 
   const patchTotal = totalPeaks + 4; // 33 + 4 = 37
-
-  // Header pills
-  document.getElementById('stat-overall').textContent = `${baseDone} / ${totalPeaks}`;
-  document.getElementById('stat-winter').textContent = `${winterCount} / ${totalPeaks}`;
-  document.getElementById('stat-req-winter').textContent = `(Req 4: ${req4Count}/4)`;
-  document.getElementById('stat-hikes').textContent = hikes.length;
 
   // Dashboard cards
   const patchPct = patchTotal ? Math.round((patchDone / patchTotal) * 100) : 0;
@@ -1345,14 +1344,14 @@ function renderPeaksTable() {
 
     rows.push(`
       <tr class="${isInaccessible ? 'opacity-60 bg-slate-50/60' : 'hover:bg-forest-50/60'} transition">
-        <td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">${p.name}${reqBadge}</td>
+        <td class="py-2.5 pl-5 pr-3 font-bold text-slate-800 whitespace-nowrap">${p.name}${reqBadge}</td>
         <td class="py-2 px-3 whitespace-nowrap">${seasonsStrip}</td>
         <td class="py-2 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${Number(p.elevation).toLocaleString()} ft</td>
         <td class="py-2 px-3 text-xs text-slate-500 whitespace-nowrap">${rangeLabel}</td>
         <td class="py-2 px-3 whitespace-nowrap">${statusBadge}</td>
         <td class="py-2 px-3 text-xs text-slate-600 whitespace-nowrap">${s.lastDate || '—'}</td>
         <td class="py-2 px-3 text-center whitespace-nowrap">${attemptsHtml}</td>
-        <td class="py-2 px-3 text-right whitespace-nowrap">
+        <td class="py-2.5 pl-3 pr-5 text-right whitespace-nowrap">
           <div class="inline-flex items-center justify-end gap-1">
             <button type="button" onclick="focusPeakOnMap(${p.id})" title="View on Map" aria-label="View on Map" class="p-1 rounded-lg text-forest-700 hover:bg-forest-100 transition">
               <i data-lucide="map" class="w-4 h-4"></i>
@@ -1431,11 +1430,11 @@ function renderHikeStats() {
     if (counts[s] !== undefined) counts[s]++;
   });
 
-  const seasonUI = [
-    { key: 'spring', label: 'Spring', icon: 'sprout',    bar: 'bg-emerald-400', text: 'text-emerald-700' },
-    { key: 'summer', label: 'Summer', icon: 'sun',       bar: 'bg-amber-400',   text: 'text-amber-700' },
-    { key: 'fall',   label: 'Fall',   icon: 'leaf',      bar: 'bg-orange-400',  text: 'text-orange-700' },
-    { key: 'winter', label: 'Winter', icon: 'snowflake', bar: 'bg-sky-400',     text: 'text-sky-700' }
+const seasonUI = [
+    { key: 'spring', label: 'Spring', icon: 'sprout',    bar: 'bg-emerald-400', pill: 'bg-emerald-100 text-emerald-800 border-emerald-200/80' },
+    { key: 'summer', label: 'Summer', icon: 'sun',       bar: 'bg-amber-400',   pill: 'bg-amber-100 text-amber-800 border-amber-200/80' },
+    { key: 'fall',   label: 'Fall',   icon: 'leaf',      bar: 'bg-orange-400',  pill: 'bg-orange-100 text-orange-800 border-orange-200/80' },
+    { key: 'winter', label: 'Winter', icon: 'snowflake', bar: 'bg-sky-400',     pill: 'bg-sky-100 text-sky-800 border-sky-200/80' }
   ];
 
   const barEl = document.getElementById('hk-stat-seasons-bar');
@@ -1452,10 +1451,13 @@ function renderHikeStats() {
     legendEl.innerHTML = seasonUI.map(s => {
       const n = counts[s.key];
       const pct = Math.round((n / totalHikes) * 100);
+      const pillClasses = n > 0
+        ? s.pill
+        : 'bg-slate-50 text-slate-300 border-slate-100';
       return `
-        <div class="inline-flex items-center justify-center gap-1 py-0.5 rounded-lg bg-slate-50/80 border border-slate-100" title="${s.label}: ${n} hikes (${pct}%)">
-          <i data-lucide="${s.icon}" class="w-3.5 h-3.5 ${n > 0 ? s.text : 'text-slate-300'} shrink-0"></i>
-          <span class="text-xs font-bold tabular-nums ${n > 0 ? 'text-slate-700' : 'text-slate-300'}">${n}</span>
+        <div class="inline-flex items-center justify-center gap-1 py-0.5 rounded-lg border ${pillClasses}" title="${s.label}: ${n} hikes (${pct}%)">
+          <i data-lucide="${s.icon}" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="text-xs font-bold tabular-nums">${n}</span>
         </div>`;
     }).join('');
   } else {
@@ -1466,11 +1468,11 @@ function renderHikeStats() {
 
 function renderHikesList() {
   const q = (document.getElementById('hike-search')?.value || '').trim().toLowerCase();
-  const hikerFilter = document.getElementById('hike-hiker-filter')?.value || '';
   const container = document.getElementById('hikes-list');
   if (!container) return;
 
   renderHikeStats();
+  renderHikerSlicer();
 
   const seasonBadgeMeta = {
     spring: { icon: 'sprout',    classes: 'bg-emerald-100 text-emerald-800' },
@@ -1482,8 +1484,11 @@ function renderHikesList() {
   const filtered = [...hikes]
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
     .filter(h => {
-      if (hikerFilter) {
-        const hasHiker = (h.hikers || []).some(hk => String(hk.id) === String(hikerFilter));
+      if (selectedHikerFilter) {
+        const hasHiker = (h.hikers || []).some(hk => {
+          const f = (hk.firstname || '').trim().toLowerCase();
+          return f === selectedHikerFilter;
+        });
         if (!hasHiker) return false;
       }
       if (!q) return true;
@@ -2200,7 +2205,7 @@ window.removeHiker = async function(id) {
 window.addEventListener('DOMContentLoaded', async () => {
   updateAdminUI();
   setPeakStatusFilter('all');
-  switchTab('peaks');
+  switchTab(getTabFromPath(window.location.pathname), false);
   try {
     [PEAKS, hikes, HIKERS] = await Promise.all([
       window.PeaksAPI.loadPeaks(),
@@ -2273,8 +2278,11 @@ function updateAdminUI() {
   document.body.classList.toggle('admin-unlocked', unlocked);
   const btn = document.getElementById('admin-toggle-btn');
   if (btn) {
-    btn.textContent = unlocked ? '🔓' : '🔒';
+    btn.innerHTML = unlocked
+      ? `<i data-lucide="unlock" class="w-4 h-4 text-amber-300"></i>`
+      : `<i data-lucide="lock" class="w-4 h-4 text-white/80"></i>`;
     btn.title = unlocked ? 'Editing unlocked (click to lock)' : 'Editing locked (click to unlock)';
+    lucide.createIcons();
   }
 }
 
@@ -2938,10 +2946,16 @@ export default {
       }
       return Response.json({ ok: true, id, r2_key: newKey });
     }
+    
+    // SPA fallback: serve index.html for /hikes and /map on refresh or direct link
+    const isPageRoute = request.method === 'GET' && ['/hikes', '/hikes/', '/map', '/map/'].includes(pathname);
+    if (isPageRoute) {
+      return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
+    }
 
     // Fallback to static assets
     return env.ASSETS.fetch(request);
-    
+
   }  
 };
 === END FILE: src/index.js ===
