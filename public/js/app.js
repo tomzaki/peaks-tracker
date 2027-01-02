@@ -54,8 +54,6 @@ function getDefaultHikerIds() {
     .map(h => h.id);
 }
 
-
-
 function computePeakStats() {
   const stats = {};
   PEAKS.forEach(p => {
@@ -63,7 +61,9 @@ function computePeakStats() {
       summerDone: false, summerDate: null, summerAttempts: 0,
       winterDone: false, winterDate: null, winterAttempts: 0,
       totalReached: 0, winterReached: 0,
-      totalAttempts: 0, hikes: []
+      totalAttempts: 0, lastDate: null,
+      seasons: { spring: null, summer: null, fall: null, winter: null },
+      hikes: []
     };
   });
 
@@ -73,12 +73,16 @@ function computePeakStats() {
       const s = stats[hp.peak_id];
       if (!s) return;
       const winter = hp.season ? hp.season === 'winter' : isWinterDate(h.date);
+      const dispSeason = getDisplaySeason(h.date); // 'spring' | 'summer' | 'fall' | 'winter'
+
       s.totalAttempts++;
       s.hikes.push({ hike: h, status: hp.status, reason: hp.reason });
 
       if (hp.status === 'reached') {
         s.totalReached++;
         if (winter) s.winterReached++;
+        if (!s.seasons[dispSeason]) s.seasons[dispSeason] = h.date;
+        if (!s.lastDate || (h.date && h.date > s.lastDate)) s.lastDate = h.date;
       }
 
       if (winter) {
@@ -203,123 +207,106 @@ function renderPeaksTable() {
   const rows = [];
   const sortedPeaks = [...PEAKS].sort((a, b) => Number(b.elevation) - Number(a.elevation));
 
-  if (peakStatusFilter === 'patch_remaining') {
-    sortedPeaks.forEach(p => {
-      if (p.is_accessible === 0) return;
-      const s = stats[p.id];
-      const rangeLabel = p.range || 'Catskills';
-      if (q && !(`${p.name} ${rangeLabel}`.toLowerCase().includes(q))) return;
-
-      // How many climbs count toward the 37-climb standard patch?
-      let done = 0;
-      const required = p.is_winter_four ? 2 : 1;
-      let needsWinter = false;
-
-      if (p.is_winter_four) {
-        if (s.winterReached >= 1) {
-          done = Math.min(s.totalReached, 2);
-        } else {
-          done = Math.min(s.totalReached, 1);
-          needsWinter = true;
-        }
-      } else {
-        done = Math.min(s.totalReached, 1);
-      }
-
-      if (done >= required) return; // Already complete for the standard patch
-
-      const remainingText = needsWinter
-        ? (done === 0 ? 'Needs 2 climbs (incl. 1 Winter)' : 'Needs 1 Winter climb')
-        : (required - done === 2 ? 'Needs 2 climbs (incl. 1 Winter)' : 'Needs 1 climb (any season)');
-
-      const reqBadge = p.is_winter_four
-        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold">REQ W4</span>`
-        : '';
-
-      rows.push(`
-        <tr class="hover:bg-forest-50/60 transition">
-          <td class="py-3 px-4 font-bold text-slate-800">${p.name}${reqBadge}</td>
-          <td class="py-3 px-4 text-xs font-semibold text-slate-600">${remainingText}</td>
-          <td class="py-3 px-4 font-mono text-xs text-slate-600">${Number(p.elevation).toLocaleString()} ft</td>
-          <td class="py-3 px-4 text-xs text-slate-500">${rangeLabel}</td>
-          <td class="py-3 px-4">
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-              ${done} / ${required} Done
-            </span>
-          </td>
-          <td class="py-3 px-4 text-xs text-slate-600">${s.winterDate || s.summerDate || '—'}</td>
-          <td class="py-3 px-4 text-center">
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${s.totalAttempts > 0 ? 'bg-forest-100 text-forest-800' : 'text-slate-400'}">${s.totalAttempts}</span>
-          </td>
-          <td class="py-3 px-4 text-right whitespace-nowrap">
-            <button onclick="focusPeakOnMap(${p.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-forest-700 hover:bg-forest-100 transition mr-1">View on Map</button>
-            <button onclick="openHikeModalForPeak(${p.id}, ${needsWinter})" class="admin-only px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Log</button>
-          </td>
-        </tr>
-      `);
-    });
-
-    document.getElementById('peaks-tbody').innerHTML = rows.length
-      ? rows.join('')
-      : `<tr><td colspan="8" class="py-10 text-center text-emerald-700 font-semibold text-sm">All 37 climbs for the standard patch are complete! 🎉</td></tr>`;
-
-    lucide.createIcons();
-    return;
-  }
+  const seasonMeta = [
+    { key: 'spring', label: 'Spring', icon: 'sprout',    active: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+    { key: 'summer', label: 'Summer', icon: 'sun',       active: 'bg-amber-100 text-amber-700 border-amber-200' },
+    { key: 'fall',   label: 'Fall',   icon: 'leaf',      active: 'bg-orange-100 text-orange-700 border-orange-200' },
+    { key: 'winter', label: 'Winter', icon: 'snowflake', active: 'bg-sky-100 text-sky-700 border-sky-200' }
+  ];
 
   sortedPeaks.forEach(p => {
     const s = stats[p.id];
-    const seasons = seasonFilter === 'all' ? ['summer', 'winter'] : [seasonFilter];
     const rangeLabel = p.range || 'Catskills';
+    const isInaccessible = p.is_accessible === 0;
 
-    seasons.forEach(season => {
-      const isWinter = season === 'winter';
-      const done = isWinter ? s.winterDone : s.summerDone;
-      const attempts = isWinter ? s.winterAttempts : s.summerAttempts;
-      const dateDone = isWinter ? s.winterDate : s.summerDate;
-      const isInaccessible = p.is_accessible === 0;
+    if (q && !(`${p.name} ${rangeLabel}`.toLowerCase().includes(q))) return;
 
-      if (q && !(`${p.name} ${rangeLabel} ${season}`.toLowerCase().includes(q))) return;
-      if (peakStatusFilter === 'completed' && !done) return;
-      if (peakStatusFilter === 'remaining' && (done || isInaccessible)) return;
-      if (peakStatusFilter === 'req4' && !p.is_winter_four) return;
+    // Standard 37-climb patch progress for this peak
+    const required = p.is_winter_four ? 2 : 1;
+    let patchDone = 0;
+    let needsWinter = false;
 
-      const statusBadge = isInaccessible && !done
-        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="lock" class="w-3 h-3"></i> Inaccessible</span>`
-        : done
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Completed</span>`
-          : attempts > 0
-            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i data-lucide="alert-circle" class="w-3 h-3"></i> Attempted</span>`
-            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Remaining</span>`;
+    if (p.is_winter_four) {
+      if (s.winterReached >= 1) {
+        patchDone = Math.min(s.totalReached, 2);
+      } else {
+        patchDone = Math.min(s.totalReached, 1);
+        needsWinter = true;
+      }
+    } else {
+      patchDone = Math.min(s.totalReached, 1);
+    }
 
-      const seasonBadge = isWinter
-        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200"><i data-lucide="snowflake" class="w-3 h-3"></i> Winter</span>`
-        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><i data-lucide="sun" class="w-3 h-3"></i> Summer</span>`;
+    const patchComplete = !isInaccessible && patchDone >= required;
+    const anyDone = s.totalReached >= 1;
 
-      const reqBadge = (p.is_winter_four && isWinter)
-        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold">REQ W4</span>`
-        : '';
+    // Status filter
+    if (peakStatusFilter === 'completed' && !anyDone) return;
+    if (peakStatusFilter === 'remaining' && (anyDone || isInaccessible)) return;
+    if (peakStatusFilter === 'patch_remaining' && (patchComplete || isInaccessible)) return;
+    if (peakStatusFilter === 'req4' && !p.is_winter_four) return;
 
-      rows.push(`
-        <tr class="${isInaccessible ? 'opacity-60 bg-slate-50/60' : 'hover:bg-forest-50/60'} transition">
-          <td class="py-3 px-4 font-bold text-slate-800">
-            ${p.name} <span class="font-normal text-slate-400 text-xs">(${isWinter ? 'Winter' : 'Summer'})</span>${reqBadge}
-          </td>
-          <td class="py-3 px-4">${seasonBadge}</td>
-          <td class="py-3 px-4 font-mono text-xs text-slate-600">${Number(p.elevation).toLocaleString()} ft</td>
-          <td class="py-3 px-4 text-xs text-slate-500">${rangeLabel}</td>
-          <td class="py-3 px-4">${statusBadge}</td>
-          <td class="py-3 px-4 text-xs text-slate-600">${dateDone || '—'}</td>
-          <td class="py-3 px-4 text-center">
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold ${attempts > 0 ? 'bg-forest-100 text-forest-800' : 'text-slate-400'}">${attempts}</span>
-          </td>
-          <td class="py-3 px-4 text-right whitespace-nowrap">
-            <button onclick="focusPeakOnMap(${p.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-forest-700 hover:bg-forest-100 transition mr-1">View on Map</button>
-            <button onclick="openHikeModalForPeak(${p.id}, ${isWinter})" class="admin-only px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Log</button>
-          </td>
-        </tr>
-      `);
-    });
+    // Optional season filter (keeps peaks climbed in that season)
+    if (seasonFilter === 'summer' && !s.summerDone) return;
+    if (seasonFilter === 'winter' && !s.winterDone) return;
+
+    // Build compact 4-season icon strip
+    const seasonsStrip = `
+      <div class="inline-flex items-center gap-1">
+        ${seasonMeta.map(m => {
+          const dateDone = s.seasons[m.key];
+          const isReqWinterUnmet = m.key === 'winter' && p.is_winter_four && !s.winterDone && !isInaccessible;
+          const classes = dateDone
+            ? `${m.active} border`
+            : isReqWinterUnmet
+              ? 'bg-slate-50 text-slate-300 border border-dashed border-sky-400'
+              : 'bg-slate-50 text-slate-300 border border-slate-200/80';
+          const tip = dateDone
+            ? `${m.label}: ${dateDone}`
+            : isReqWinterUnmet
+              ? `${m.label}: Required for patch`
+              : `${m.label}: Not climbed yet`;
+          return `<span title="${tip}" class="inline-flex items-center justify-center w-6 h-6 rounded-md ${classes} transition">
+            <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
+          </span>`;
+        }).join('')}
+      </div>`;
+
+    // Status badge
+    let statusBadge;
+    if (isInaccessible && !anyDone) {
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="lock" class="w-3 h-3"></i> Inaccessible</span>`;
+    } else if (patchComplete) {
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i data-lucide="check-circle-2" class="w-3 h-3"></i> Completed${p.is_winter_four ? ' (2/2)' : ''}</span>`;
+    } else if (p.is_winter_four && patchDone === 1) {
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i data-lucide="clock" class="w-3 h-3"></i> 1/2 (${needsWinter ? 'Needs Winter' : 'Needs Repeat'})</span>`;
+    } else if (s.totalAttempts > 0) {
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i data-lucide="alert-circle" class="w-3 h-3"></i> Attempted</span>`;
+    } else {
+      statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Remaining</span>`;
+    }
+
+    const reqBadge = p.is_winter_four
+      ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-800 border border-amber-300 text-[10px] font-bold">REQ W4</span>`
+      : '';
+
+    rows.push(`
+      <tr class="${isInaccessible ? 'opacity-60 bg-slate-50/60' : 'hover:bg-forest-50/60'} transition">
+        <td class="py-3 px-4 font-bold text-slate-800">${p.name}${reqBadge}</td>
+        <td class="py-3 px-4">${seasonsStrip}</td>
+        <td class="py-3 px-4 font-mono text-xs text-slate-600">${Number(p.elevation).toLocaleString()} ft</td>
+        <td class="py-3 px-4 text-xs text-slate-500">${rangeLabel}</td>
+        <td class="py-3 px-4">${statusBadge}</td>
+        <td class="py-3 px-4 text-xs text-slate-600">${s.lastDate || '—'}</td>
+        <td class="py-3 px-4 text-center">
+          <span class="px-2 py-0.5 rounded-full text-xs font-bold ${s.totalAttempts > 0 ? 'bg-forest-100 text-forest-800' : 'text-slate-400'}">${s.totalAttempts}</span>
+        </td>
+        <td class="py-3 px-4 text-right whitespace-nowrap">
+          <button onclick="focusPeakOnMap(${p.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-forest-700 hover:bg-forest-100 transition mr-1">View on Map</button>
+          <button onclick="openHikeModalForPeak(${p.id}, ${needsWinter})" class="admin-only px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Log</button>
+        </td>
+      </tr>
+    `);
   });
 
   document.getElementById('peaks-tbody').innerHTML = rows.length
