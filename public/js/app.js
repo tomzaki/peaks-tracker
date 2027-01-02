@@ -200,8 +200,8 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     const isActive = btn.dataset.tab === tab;
     btn.className = isActive
-      ? 'tab-btn px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-emerald-400 text-white bg-white/10 transition flex items-center gap-2'
-      : 'tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-emerald-100/75 hover:text-white hover:bg-white/5 transition flex items-center gap-2';
+      ? 'tab-btn px-4 py-2 text-sm font-bold rounded-xl bg-white/15 text-white border border-white/20 shadow-sm transition flex items-center gap-2'
+      : 'tab-btn px-4 py-2 text-sm font-semibold rounded-xl border border-transparent text-emerald-100/80 hover:text-white hover:bg-white/10 transition flex items-center gap-2';
   });
 
   if (tab === 'map') initOrRefreshMap();
@@ -236,12 +236,6 @@ function updateHeaderStats() {
   });
 
   const patchTotal = totalPeaks + 4; // 33 + 4 = 37
-
-  // Header pills
-  document.getElementById('stat-overall').textContent = `${baseDone} / ${totalPeaks}`;
-  document.getElementById('stat-winter').textContent = `${winterCount} / ${totalPeaks}`;
-  document.getElementById('stat-req-winter').textContent = `(Req 4: ${req4Count}/4)`;
-  document.getElementById('stat-hikes').textContent = hikes.length;
 
   // Dashboard cards
   const patchPct = patchTotal ? Math.round((patchDone / patchTotal) * 100) : 0;

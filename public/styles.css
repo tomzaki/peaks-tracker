@@ -41,7 +41,7 @@ body {
 
 /* Leaflet container sizing */
 #map {
-  height: calc(100vh - 148px);
+  height: calc(100vh - 68px);
   min-height: 520px;
   width: 100%;
   z-index: 1;
