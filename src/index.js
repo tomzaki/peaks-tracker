@@ -1,6 +1,51 @@
 const SESSION_COOKIE_NAME = 'peaks_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
+function getThumbKey(r2Key) {
+  if (!r2Key || typeof r2Key !== 'string') return null;
+  if (r2Key.endsWith('_thumb.webp')) return r2Key;
+  return r2Key.replace(/\.[^/.]+$/, '') + '_thumb.webp';
+}
+
+function buildHikeRelationStatements(db, hikeId, { peaks = [], hiker_ids = [], photos = [] }) {
+  const stmts = [];
+
+  for (const p of peaks) {
+    stmts.push(
+      db.prepare(
+        `INSERT INTO hike_peaks (hike_id, peak_id, season, status, reason) VALUES (?, ?, ?, ?, ?)`
+      ).bind(hikeId, p.peak_id, p.season, p.status, p.reason ?? null)
+    );
+  }
+
+  for (const hikerId of hiker_ids) {
+    stmts.push(
+      db.prepare(
+        `INSERT INTO hike_hikers (hike_id, hiker_id) VALUES (?, ?)`
+      ).bind(hikeId, hikerId)
+    );
+  }
+
+  for (const ph of photos) {
+    if (!ph.r2_key) continue;
+    stmts.push(
+      db.prepare(
+        `INSERT INTO photos (id, hike_id, r2_key, caption, lat, lng)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).bind(
+        ph.id || crypto.randomUUID(),
+        hikeId,
+        ph.r2_key,
+        ph.caption || null,
+        ph.lat ?? null,
+        ph.lng ?? null
+      )
+    );
+  }
+
+  return stmts;
+}
+
 function parseCookies(cookieHeader) {
   const cookies = {};
   if (!cookieHeader) return cookies;
@@ -53,6 +98,55 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
+
+    // POST /api/admin/cleanup-r2 — find (and optionally delete) orphaned R2 objects
+    // Call with ?dryRun=true first to preview what would be deleted
+    if (request.method === 'POST' && pathname === '/api/admin/cleanup-r2') {
+      const dryRun = url.searchParams.get('dryRun') === 'true';
+
+      // 1. Build a Set of every R2 key still referenced by D1
+      const [hikesRes, photosRes] = await Promise.all([
+        env.DB.prepare('SELECT gpx_r2_key FROM hikes WHERE gpx_r2_key IS NOT NULL').all(),
+        env.DB.prepare('SELECT r2_key FROM photos WHERE r2_key IS NOT NULL').all()
+      ]);
+
+      const validKeys = new Set();
+      for (const h of (hikesRes.results || [])) {
+        validKeys.add(h.gpx_r2_key);
+      }
+      for (const p of (photosRes.results || [])) {
+        validKeys.add(p.r2_key);
+        const thumbKey = getThumbKey(p.r2_key);
+        if (thumbKey) validKeys.add(thumbKey);
+      }
+
+      // 2. List all objects currently in R2 (handling pagination)
+      const orphanedKeys = [];
+      let cursor;
+      do {
+        const listed = await env.MEDIA_BUCKET.list({ cursor, limit: 1000 });
+        for (const obj of listed.objects) {
+          if (!validKeys.has(obj.key)) {
+            orphanedKeys.push(obj.key);
+          }
+        }
+        cursor = listed.truncated ? listed.cursor : undefined;
+      } while (cursor);
+
+      // 3. Delete in batches of 1000 unless dryRun is requested
+      if (!dryRun && orphanedKeys.length > 0) {
+        for (let i = 0; i < orphanedKeys.length; i += 1000) {
+          await env.MEDIA_BUCKET.delete(orphanedKeys.slice(i, i + 1000));
+        }
+      }
+
+      return Response.json({
+        dryRun,
+        validCount: validKeys.size,
+        orphanedCount: orphanedKeys.length,
+        orphanedKeys
+      });
+    }
 
     // POST /api/auth/login — verify password and set HttpOnly session cookie
     if (request.method === 'POST' && pathname === '/api/auth/login') {
@@ -170,47 +264,25 @@ export default {
       const body = await request.json();
       const id = crypto.randomUUID();
 
-      await env.DB.prepare(`
-        INSERT INTO hikes (id, date, title, distance_mi, elevation_gain_ft, notes, strava_url, gpx_r2_key, simplified_geojson)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(
-        id,
-        body.date,
-        body.title,
-        body.distance_mi ?? null,
-        body.elevation_gain_ft ?? null,
-        body.notes ?? null,
-        body.strava_url ?? null,
-        body.gpx_r2_key ?? null,
-        body.simplified_geojson ? JSON.stringify(body.simplified_geojson) : null
-      ).run();
+      const statements = [
+        env.DB.prepare(`
+          INSERT INTO hikes (id, date, title, distance_mi, elevation_gain_ft, notes, strava_url, gpx_r2_key, simplified_geojson)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(
+          id,
+          body.date,
+          body.title,
+          body.distance_mi ?? null,
+          body.elevation_gain_ft ?? null,
+          body.notes ?? null,
+          body.strava_url ?? null,
+          body.gpx_r2_key ?? null,
+          body.simplified_geojson ? JSON.stringify(body.simplified_geojson) : null
+        ),
+        ...buildHikeRelationStatements(env.DB, id, body)
+      ];
 
-      for (const p of (body.peaks || [])) {
-        await env.DB.prepare(
-          `INSERT INTO hike_peaks (hike_id, peak_id, season, status, reason) VALUES (?, ?, ?, ?, ?)`
-        ).bind(id, p.peak_id, p.season, p.status, p.reason ?? null).run();
-      }
-
-      for (const hikerId of (body.hiker_ids || [])) {
-        await env.DB.prepare(
-          `INSERT INTO hike_hikers (hike_id, hiker_id) VALUES (?, ?)`
-        ).bind(id, hikerId).run();
-      }
-
-      for (const ph of (body.photos || [])) {
-        await env.DB.prepare(
-            `INSERT INTO photos (id, hike_id, r2_key, caption, lat, lng)
-            VALUES (?, ?, ?, ?, ?, ?)`
-        ).bind(
-            ph.id || crypto.randomUUID(),
-            id,
-            ph.r2_key,
-            ph.caption || null,
-            ph.lat ?? null,
-            ph.lng ?? null
-        ).run();
-      }
-
+      await env.DB.batch(statements);
       return Response.json({ ok: true, id });
     }
 
@@ -219,63 +291,65 @@ export default {
       const id = pathname.split('/').pop();
       const body = await request.json();
 
-      await env.DB.prepare(`
-        UPDATE hikes
-        SET date = ?, title = ?, distance_mi = ?, elevation_gain_ft = ?,
-            notes = ?, strava_url = ?,
-            gpx_r2_key = COALESCE(?, gpx_r2_key),
-            simplified_geojson = COALESCE(?, simplified_geojson)
-        WHERE id = ?
-      `).bind(
-        body.date,
-        body.title,
-        body.distance_mi ?? null,
-        body.elevation_gain_ft ?? null,
-        body.notes ?? null,
-        body.strava_url ?? null,
-        body.gpx_r2_key ?? null,
-        body.simplified_geojson ? JSON.stringify(body.simplified_geojson) : null,
-        id
-      ).run();
+      const statements = [
+        env.DB.prepare(`
+          UPDATE hikes
+          SET date = ?, title = ?, distance_mi = ?, elevation_gain_ft = ?,
+              notes = ?, strava_url = ?,
+              gpx_r2_key = COALESCE(?, gpx_r2_key),
+              simplified_geojson = COALESCE(?, simplified_geojson)
+          WHERE id = ?
+        `).bind(
+          body.date,
+          body.title,
+          body.distance_mi ?? null,
+          body.elevation_gain_ft ?? null,
+          body.notes ?? null,
+          body.strava_url ?? null,
+          body.gpx_r2_key ?? null,
+          body.simplified_geojson ? JSON.stringify(body.simplified_geojson) : null,
+          id
+        ),
+        env.DB.prepare(`DELETE FROM hike_peaks WHERE hike_id = ?`).bind(id),
+        env.DB.prepare(`DELETE FROM hike_hikers WHERE hike_id = ?`).bind(id),
+        ...buildHikeRelationStatements(env.DB, id, body)
+      ];
 
-      await env.DB.prepare(`DELETE FROM hike_peaks WHERE hike_id = ?`).bind(id).run();
-      for (const p of (body.peaks || [])) {
-        await env.DB.prepare(
-          `INSERT INTO hike_peaks (hike_id, peak_id, season, status, reason) VALUES (?, ?, ?, ?, ?)`
-        ).bind(id, p.peak_id, p.season, p.status, p.reason ?? null).run();
-      }
-
-      await env.DB.prepare(`DELETE FROM hike_hikers WHERE hike_id = ?`).bind(id).run();
-      for (const hikerId of (body.hiker_ids || [])) {
-        await env.DB.prepare(
-          `INSERT INTO hike_hikers (hike_id, hiker_id) VALUES (?, ?)`
-        ).bind(id, hikerId).run();
-      }
-
-      for (const ph of (body.photos || [])) {
-        await env.DB.prepare(
-            `INSERT INTO photos (id, hike_id, r2_key, caption, lat, lng)
-            VALUES (?, ?, ?, ?, ?, ?)`
-        ).bind(
-            ph.id || crypto.randomUUID(),
-            id,
-            ph.r2_key,
-            ph.caption || null,
-            ph.lat ?? null,
-            ph.lng ?? null
-        ).run();
-      }
-
+      await env.DB.batch(statements);
       return Response.json({ ok: true, id });
     }
 
-    // DELETE /api/hikes/:id
+    // DELETE /api/hikes/:id — delete associated R2 media (photos, thumbs, GPX) + D1 row
     if (request.method === 'DELETE' && pathname.startsWith('/api/hikes/')) {
-      const id = pathname.split('/').pop();
-      await env.DB.prepare(`DELETE FROM hike_peaks WHERE hike_id = ?`).bind(id).run();
-      await env.DB.prepare(`DELETE FROM hike_hikers WHERE hike_id = ?`).bind(id).run();
-      await env.DB.prepare(`DELETE FROM photos WHERE hike_id = ?`).bind(id).run();
-      await env.DB.prepare(`DELETE FROM hikes WHERE id = ?`).bind(id).run();
+      const hikeId = pathname.split('/')[3];
+
+      const [hike, photosRes] = await Promise.all([
+        env.DB.prepare('SELECT gpx_r2_key FROM hikes WHERE id = ?').bind(hikeId).first(),
+        env.DB.prepare('SELECT r2_key FROM photos WHERE hike_id = ?').bind(hikeId).all()
+      ]);
+
+      if (!hike) {
+        return Response.json({ error: 'Hike not found' }, { status: 404 });
+      }
+
+      const keysToDelete = [];
+      if (hike.gpx_r2_key) {
+        keysToDelete.push(hike.gpx_r2_key);
+      }
+      for (const p of (photosRes.results || [])) {
+        if (!p.r2_key) continue;
+        keysToDelete.push(p.r2_key);
+        const thumbKey = getThumbKey(p.r2_key);
+        if (thumbKey && thumbKey !== p.r2_key) {
+          keysToDelete.push(thumbKey);
+        }
+      }
+
+      if (keysToDelete.length > 0) {
+        await env.MEDIA_BUCKET.delete([...new Set(keysToDelete)]);
+      }
+
+      await env.DB.prepare('DELETE FROM hikes WHERE id = ?').bind(hikeId).run();
       return Response.json({ ok: true });
     }
 
@@ -324,19 +398,28 @@ export default {
       return Response.json({ deleted: true });
     }
 
-    // DELETE /api/photos/:id — delete photo record from D1 and file from R2
+    // DELETE /api/photos/:id — delete photo + thumbnail from R2, then row from D1
     if (request.method === 'DELETE' && pathname.startsWith('/api/photos/')) {
-      const id = pathname.split('/')[3];
-      const photo = await env.DB.prepare('SELECT r2_key FROM photos WHERE id = ?').bind(id).first();
+      const photoId = pathname.split('/')[3];
+      const photo = await env.DB.prepare(
+        'SELECT r2_key FROM photos WHERE id = ?'
+      ).bind(photoId).first();
+
       if (!photo) {
         return Response.json({ error: 'Photo not found' }, { status: 404 });
       }
 
-      if (photo.r2_key && env.MEDIA_BUCKET) {
-        await env.MEDIA_BUCKET.delete(photo.r2_key);
+      if (photo.r2_key) {
+        const keysToDelete = [photo.r2_key];
+        const thumbKey = getThumbKey(photo.r2_key);
+        if (thumbKey && thumbKey !== photo.r2_key) {
+          keysToDelete.push(thumbKey);
+        }
+        await env.MEDIA_BUCKET.delete(keysToDelete);
       }
-      await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(id).run();
-      return Response.json({ deleted: true });
+
+      await env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(photoId).run();
+      return Response.json({ ok: true });
     }
 
     // PUT /api/photos/:id/key — replace r2_key after optimizing an existing photo
