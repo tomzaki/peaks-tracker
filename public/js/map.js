@@ -92,7 +92,7 @@ function renderMapData() {
     };
   });
 
-  // Draw Peak Markers
+  // Draw Peak Markers (Teardrop Pins)
   PEAKS.forEach(p => {
     const s = stats[p.id];
     if (!s) return;
@@ -100,34 +100,32 @@ function renderMapData() {
     const anyDone = s.totalReached >= 1;
     const hasWinter = s.winterReached >= 1;
     const hasRepeatWithWinter = hasWinter && s.totalReached >= 2;
-    const attemptedOnly = !anyDone && s.totalAttempts > 0;
 
-    let bgClass = 'bg-slate-500';
+    let bgClass = 'bg-slate-500'; // Attempted / Remaining
     if (isInaccessible && !anyDone) {
-      bgClass = 'bg-rose-700 opacity-75';
-    } else if (hasWinter && !s.summerDone && s.totalReached === 1) {
-      bgClass = 'bg-blue-600';
+      bgClass = 'bg-rose-700 opacity-85';
+    } else if (hasRepeatWithWinter) {
+      bgClass = 'bg-amber-500'; // Completed (Any + Winter)
+    } else if (hasWinter) {
+      bgClass = 'bg-blue-600'; // Completed (Winter)
     } else if (anyDone) {
-      bgClass = hasWinter && !s.summerDone ? 'bg-blue-600' : 'bg-emerald-600';
-    } else if (attemptedOnly) {
-      bgClass = 'bg-orange-500';
+      bgClass = 'bg-emerald-600'; // Completed (non-Winter)
     }
 
-    const ringClass = hasRepeatWithWinter ? 'gold-ring' : '';
     const isReqWinter = Boolean(p.is_winter_four);
     const elev = Number(p.elevation || 0);
     const symbol = isInaccessible && !anyDone ? '✕' : (isReqWinter ? '★' : '▲');
 
     const icon = L.divIcon({
       className: '',
-      html: `<div class="peak-marker ${bgClass} ${ringClass}" style="width:24px;height:24px;" title="${p.name} (${elev} ft)${isInaccessible ? ' — Inaccessible' : ''}">${symbol}</div>`,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12]
+      html: `<div class="peak-pin ${bgClass}" title="${p.name} (${elev} ft)${isInaccessible ? ' — Inaccessible' : ''}"><span class="peak-pin-inner">${symbol}</span></div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 30]
     });
 
     const marker = L.marker([p.lat, p.lng], { icon });
     if (showAllPeaks) marker.addTo(map);
-    marker.bindTooltip(`<strong>${p.name}</strong> · ${elev.toLocaleString()} ft`, { direction: 'top', offset: [0, -10] });
+    marker.bindTooltip(`<strong>${p.name}</strong> · ${elev.toLocaleString()} ft`, { direction: 'top', offset: [0, -28] });
 
     marker.on('mouseover', () => {
       if (!activePeakId) highlightRoutesForPeak(p.id);
