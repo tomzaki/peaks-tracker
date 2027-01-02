@@ -65,3 +65,16 @@ body {
 body:not(.admin-unlocked) .admin-only {
   display: none !important;
 }
+
+:root {
+  --header-height: 64px;
+}
+
+/* Sticky table header pinned right under the sticky top navbar */
+.peaks-table-sticky thead th {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 30;
+  background-color: #2d5a43; /* matches bg-forest-700 */
+  box-shadow: 0 1px 0 rgba(20, 40, 32, 0.4);
+}

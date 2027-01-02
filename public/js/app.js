@@ -204,6 +204,22 @@ function getTabFromPath(pathname) {
   return 'peaks';
 }
 
+function syncHeaderHeight() {
+  const header = document.getElementById('site-header');
+  if (header) {
+    document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
+  }
+}
+
+function updateNavPill(tab = currentTab) {
+  const pill = document.getElementById('nav-pill-indicator');
+  const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+  if (!pill || !activeBtn) return;
+
+  pill.style.width = `${activeBtn.offsetWidth}px`;
+  pill.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`; // -4 accounts for p-1 (4px) left padding
+}
+
 function switchTab(tab, pushHistory = true) {
   currentTab = tab;
   document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
@@ -212,9 +228,11 @@ function switchTab(tab, pushHistory = true) {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     const isActive = btn.dataset.tab === tab;
     btn.className = isActive
-      ? 'tab-btn px-4 py-2 text-sm font-bold rounded-t-xl border-b-2 border-emerald-400 text-white bg-white/10 transition flex items-center gap-2'
-      : 'tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-emerald-100/75 hover:text-white hover:bg-white/5 transition flex items-center gap-2';
+      ? 'tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full text-white transition-colors flex items-center gap-1.5 whitespace-nowrap'
+      : 'tab-btn relative z-10 flex-1 lg:flex-initial justify-center px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full text-emerald-100/75 hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap';
   });
+
+  requestAnimationFrame(() => updateNavPill(tab));
 
   if (pushHistory && window.location.pathname !== TAB_PATHS[tab]) {
     window.history.pushState({ tab }, '', TAB_PATHS[tab]);
@@ -223,6 +241,11 @@ function switchTab(tab, pushHistory = true) {
   if (tab === 'map') initOrRefreshMap();
   lucide.createIcons();
 }
+
+window.addEventListener('resize', () => {
+  syncHeaderHeight();
+  updateNavPill();
+});
 
 // Handle browser Back / Forward buttons
 window.addEventListener('popstate', () => {
@@ -1322,6 +1345,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   updateAdminUI();
   setPeakStatusFilter('all');
   switchTab(getTabFromPath(window.location.pathname), false);
+  syncHeaderHeight();
+  requestAnimationFrame(() => updateNavPill());
   try {
     [PEAKS, hikes, HIKERS] = await Promise.all([
       window.PeaksAPI.loadPeaks(),
