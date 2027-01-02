@@ -104,7 +104,7 @@
         </button>
         <button data-tab="hikes" onclick="switchTab('hikes')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-2">
           <i data-lucide="route" class="w-4 h-4"></i>
-          <span>Hikes &amp; Attempts</span>
+          <span>Hike Reports</span>
         </button>
         <button data-tab="map" onclick="switchTab('map')" class="tab-btn px-4 py-2 text-sm font-semibold rounded-t-xl border-b-2 transition flex items-center gap-2">
           <i data-lucide="map" class="w-4 h-4"></i>
@@ -236,10 +236,10 @@
     <section id="view-hikes" class="tab-view hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
-          <h2 class="text-xl font-extrabold text-forest-800">Hikes &amp; Attempts Log</h2>
-          <p class="text-sm text-slate-500">Track multi-peak days, failed attempts, Garmin GPX routes, Strava links, and photos.</p>
+          <h2 class="text-xl font-extrabold text-forest-800">Hike Reports</h2>
+          <p class="text-sm text-slate-500">Field notes, stats, &amp; photos from every trip.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 whitespace-nowrap shrink-0">
           <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input id="hike-search" type="text" placeholder="Search hikes..." oninput="renderHikesList()" class="pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30" />
@@ -247,7 +247,9 @@
           <select id="hike-hiker-filter" onchange="renderHikesList()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-forest-600/30">
             <option value="">All Hikers</option>
           </select>
-          <button type="button" onclick="openHikersModal()" class="admin-only px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+          <button type="button" onclick="openHikersModal()"
+            class="admin-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:border-forest-300 hover:text-forest-800 shadow-sm transition whitespace-nowrap shrink-0">
+            <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
             Manage Hikers
           </button>
         </div>
@@ -471,6 +473,15 @@
       <h3 class="text-base font-bold text-forest-800">Manage Hikers &amp; Summit Counts</h3>
       <button type="button" onclick="closeHikersModal()" class="text-slate-400 hover:text-slate-600">✕</button>
     </div>
+    <form onsubmit="addHikerFromModal(event)" class="flex items-center gap-2 mb-3 pb-3 border-b border-slate-200">
+      <input id="hm-new-hiker" type="text" placeholder="Add new hiker (e.g. Jane Doe)..."
+        class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500/30 focus:border-forest-600" />
+      <button type="submit"
+        class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-semibold transition whitespace-nowrap">
+        <i data-lucide="user-plus" class="w-4 h-4"></i>
+        Add
+      </button>
+    </form>
     <div id="hikers-manage-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
   </div>
 </div>

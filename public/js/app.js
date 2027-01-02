@@ -1080,10 +1080,33 @@ window.openHikersModal = function() {
       </div>`;
   }).join('');
   document.getElementById('hikers-modal').classList.remove('hidden');
+  lucide.createIcons();
 };
 
 window.closeHikersModal = function() {
   document.getElementById('hikers-modal').classList.add('hidden');
+};
+
+window.addHikerFromModal = async function(event) {
+  event.preventDefault();
+  const input = document.getElementById('hm-new-hiker');
+  const raw = (input?.value || '').trim();
+  if (!raw) return;
+
+  const parts = raw.split(/\s+/);
+  const firstname = parts[0];
+  const lastname = parts.slice(1).join(' ');
+
+  try {
+    const created = await window.PeaksAPI.createHiker(firstname, lastname);
+    HIKERS.push(created);
+    input.value = '';
+    refreshAll();
+    openHikersModal();
+    showToast(`Added ${firstname}!`);
+  } catch (err) {
+    showToast(`Error: ${err.message}`);
+  }
 };
 
 window.renameHiker = async function(id) {
