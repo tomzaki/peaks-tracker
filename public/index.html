@@ -200,28 +200,28 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="text-left text-xs font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200 select-none">
-                <th onclick="sortPeaksBy('name')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Peak <span id="sort-icon-name" class="ml-1 text-slate-300"></span>
+            <thead class="bg-forest-800 text-white border-b border-forest-900">
+              <tr class="text-left text-xs font-bold uppercase tracking-wider text-white/95 select-none">
+                <th onclick="sortPeaksBy('name')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Peak <span id="sort-icon-name" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('seasons')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Seasons <span id="sort-icon-seasons" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('seasons')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Seasons <span id="sort-icon-seasons" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('elevation')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Elevation <span id="sort-icon-elevation" class="ml-1 text-forest-700">↓</span>
+                <th onclick="sortPeaksBy('elevation')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Elevation <span id="sort-icon-elevation" class="ml-1 text-emerald-300">↓</span>
                 </th>
-                <th onclick="sortPeaksBy('range')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Range / Area <span id="sort-icon-range" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('range')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Range / Area <span id="sort-icon-range" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('status')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Status <span id="sort-icon-status" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('status')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Status <span id="sort-icon-status" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('date')" class="py-2.5 px-3 cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Latest Date <span id="sort-icon-date" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('date')" class="py-2.5 px-3 cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Latest Date <span id="sort-icon-date" class="ml-1 text-white/40"></span>
                 </th>
-                <th onclick="sortPeaksBy('attempts')" class="py-2.5 px-3 text-center cursor-pointer hover:text-forest-800 whitespace-nowrap">
-                  Attempts <span id="sort-icon-attempts" class="ml-1 text-slate-300"></span>
+                <th onclick="sortPeaksBy('attempts')" class="py-2.5 px-3 text-center cursor-pointer hover:text-emerald-200 transition whitespace-nowrap">
+                  Attempts <span id="sort-icon-attempts" class="ml-1 text-white/40"></span>
                 </th>
                 <th class="py-2.5 px-3 text-right whitespace-nowrap">Actions</th>
               </tr>
@@ -235,71 +235,67 @@
     <!-- VIEW 2: HIKES & ATTEMPTS -->
     <section id="view-hikes" class="tab-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-      <!-- Stats Cards Row (matches Peaks List layout & height) -->
+      <!-- Stats Cards Row (locked to exact same height as Peaks tab) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <!-- Card 1: Total Hikes + Partners -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
           <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Total Hikes</span>
             <i data-lucide="footprints" class="w-4 h-4 text-emerald-600"></i>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
+          <div class="flex items-baseline gap-2">
             <span id="hk-stat-total" class="text-2xl font-extrabold text-forest-800">0</span>
             <span id="hk-stat-partners" class="text-sm text-slate-500">0 partners</span>
           </div>
-          <div id="hk-stat-solo" class="mt-2.5 text-xs text-slate-500">0 group · 0 solo</div>
+          <div id="hk-stat-solo" class="text-xs text-slate-500">0 group · 0 solo</div>
         </div>
 
         <!-- Card 2: Distance -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
           <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Distance</span>
             <i data-lucide="route" class="w-4 h-4 text-sky-500"></i>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
+          <div class="flex items-baseline gap-2">
             <span id="hk-stat-dist-total" class="text-2xl font-extrabold text-forest-800">0</span>
             <span class="text-sm text-slate-500">miles logged</span>
           </div>
-          <div id="hk-stat-dist-mmm" class="mt-2.5 text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
+          <div id="hk-stat-dist-mmm" class="text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
         </div>
 
         <!-- Card 3: Elevation Gain -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
           <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Elevation Gain</span>
             <i data-lucide="trending-up" class="w-4 h-4 text-amber-500"></i>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
+          <div class="flex items-baseline gap-2">
             <span id="hk-stat-elev-total" class="text-2xl font-extrabold text-forest-800">0</span>
             <span class="text-sm text-slate-500">ft climbed</span>
           </div>
-          <div id="hk-stat-elev-mmm" class="mt-2.5 text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
+          <div id="hk-stat-elev-mmm" class="text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
         </div>
 
-        <!-- Card 4: Hikes by Season -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <!-- Card 4: Hikes by Season (pill-matched bar + icon/count row) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 lg:h-[116px] flex flex-col justify-between">
           <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
             <span>Hikes by Season</span>
             <i data-lucide="pie-chart" class="w-4 h-4 text-forest-700"></i>
           </div>
-          <div id="hk-stat-seasons-bar" class="w-full h-2.5 bg-slate-100 rounded-full mt-3 overflow-hidden flex"></div>
-          <div id="hk-stat-seasons-legend" class="mt-2 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] font-medium text-slate-600"></div>
+          <div id="hk-stat-seasons-bar" class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex gap-px"></div>
+          <div id="hk-stat-seasons-legend" class="grid grid-cols-4 gap-1"></div>
         </div>
-      </div>
 
-      <!-- Search & Filter Bar (matches Peaks List bar) -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
-        <div class="relative flex-1 max-w-md">
+      <!-- Search & Segmented Hiker Slicer Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col xl:flex-row xl:items-center gap-3 justify-between">
+        <div class="relative flex-1 max-w-sm">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input id="hike-search" oninput="renderHikesList()" type="text" placeholder="Search hikes, peaks, or notes..."
             class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600" />
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <select id="hike-hiker-filter" onchange="renderHikesList()"
-            class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600">
-            <option value="">All Hikers</option>
-          </select>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="hike-hiker-slicer" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70"></div>
 
           <button type="button" onclick="openHikersModal()"
             class="admin-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-forest-50 hover:border-forest-300 hover:text-forest-800 shadow-sm transition whitespace-nowrap shrink-0">

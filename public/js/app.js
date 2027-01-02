@@ -16,6 +16,64 @@ let tempGpxFile = null;
 let tempRoute = null;
 let tempPhotoFiles = [];
 
+// Hiker filter state
+let selectedHikerFilter = ''; // '' means All
+
+function setHikerFilter(hikerKey) {
+  selectedHikerFilter = hikerKey || '';
+  renderHikerSlicer();
+  renderHikesList();
+}
+
+function renderHikerSlicer() {
+  const el = document.getElementById('hike-hiker-slicer');
+  if (!el) return;
+
+  const roster = [
+    { key: '',         label: 'All',      match: null },
+    { key: 'tom z',    label: 'Tom Z',    match: (f, l) => f === 'tom' && l.startsWith('z') },
+    { key: 'jamie k',  label: 'Jamie K',  match: (f, l) => f === 'jamie' && l.startsWith('k') },
+    { key: 'alaina z', label: 'Alaina Z', match: (f, l) => f === 'alaina' && l.startsWith('z') },
+    { key: 'faith z',  label: 'Faith Z',  match: (f, l) => f === 'faith' && l.startsWith('z') },
+    { key: 'chris k',  label: 'Chris K',  match: (f, l) => f === 'chris' && l.startsWith('k') }
+  ];
+
+  // Count unique reached peaks per hiker
+  const peakSets = {};
+  roster.forEach(r => { if (r.key) peakSets[r.key] = new Set(); });
+
+  hikes.forEach(h => {
+    const reachedPeakIds = (h.peaks || [])
+      .filter(hp => hp.status === 'reached')
+      .map(hp => hp.peak_id);
+
+    (h.hikers || []).forEach(hk => {
+      const f = (hk.firstname || '').trim().toLowerCase();
+      const l = (hk.lastname || '').trim().toLowerCase();
+      const found = roster.find(r => r.match && r.match(f, l));
+      if (found) {
+        reachedPeakIds.forEach(pid => peakSets[found.key].add(String(pid)));
+      }
+    });
+  });
+
+  el.innerHTML = roster.map(r => {
+    const active = selectedHikerFilter === r.key;
+    const countHtml = r.key
+      ? `<span class="ml-1 text-[11px] font-bold ${active ? 'text-emerald-700' : 'text-slate-400'}">${peakSets[r.key].size}</span>`
+      : '';
+
+    return `
+      <button type="button" onclick="setHikerFilter('${r.key}')"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+          active
+            ? 'bg-white text-forest-900 shadow-sm'
+            : 'text-slate-600 hover:text-forest-900 hover:bg-white/60'
+        }">
+        ${r.label}${countHtml}
+      </button>`;
+  }).join('');
+}
 
 function sortPeaksBy(col) {
   if (peakSortCol === col) {
@@ -29,12 +87,12 @@ function sortPeaksBy(col) {
   // Update arrow indicators in <thead>
   document.querySelectorAll('[id^="sort-icon-"]').forEach(el => {
     el.textContent = '';
-    el.className = 'ml-1 text-slate-300';
+    el.className = 'ml-1 text-white/40';
   });
   const activeIcon = document.getElementById(`sort-icon-${col}`);
   if (activeIcon) {
     activeIcon.textContent = peakSortDir === 'asc' ? '↑' : '↓';
-    activeIcon.className = 'ml-1 text-forest-700';
+    activeIcon.className = 'ml-1 text-emerald-300';
   }
 
   renderPeaksTable();
@@ -188,7 +246,7 @@ function updateHeaderStats() {
   const totalEntriesDone = baseDone + winterCount;
   const tPct = totalPeaks ? Math.round((totalEntriesDone / (totalPeaks * 2)) * 100) : 0;
 
-  // Card 1: Standard Patch (All-Season Peaks)
+  // Card 1: Standard Patch (Required for Patch)
   document.getElementById('card-summer-pct').textContent = `${patchPct}%`;
   document.getElementById('card-summer-count').textContent = `${patchDone} / ${patchTotal} Peaks Climbed`;
   document.getElementById('bar-summer').style.width = `${patchPct}%`;
@@ -462,35 +520,43 @@ function renderHikeStats() {
       `Min ${eMin} · Avg ${eAvg} · Max ${eMax} ft`;
   }
 
-  // By Season stacked bar + counts/%
+  // Hikes by Season (pill-matched colors + icon/count)
   const counts = { spring: 0, summer: 0, fall: 0, winter: 0 };
   hikes.forEach(h => {
     const s = getDisplaySeason(h.date) || 'summer';
     if (counts[s] !== undefined) counts[s]++;
   });
-  const colors = {
-    spring: 'bg-emerald-500',
-    summer: 'bg-amber-400',
-    fall:   'bg-orange-500',
-    winter: 'bg-sky-500'
-  };
-  const labels = { spring: 'Spr', summer: 'Sum', fall: 'Fall', winter: 'Win' };
+
+  const seasonUI = [
+    { key: 'spring', label: 'Spring', icon: 'sprout',    bar: 'bg-emerald-400', text: 'text-emerald-700' },
+    { key: 'summer', label: 'Summer', icon: 'sun',       bar: 'bg-amber-400',   text: 'text-amber-700' },
+    { key: 'fall',   label: 'Fall',   icon: 'leaf',      bar: 'bg-orange-400',  text: 'text-orange-700' },
+    { key: 'winter', label: 'Winter', icon: 'snowflake', bar: 'bg-sky-400',     text: 'text-sky-700' }
+  ];
+
   const barEl = document.getElementById('hk-stat-seasons-bar');
   const legendEl = document.getElementById('hk-stat-seasons-legend');
 
   if (totalHikes > 0) {
-    barEl.innerHTML = Object.keys(counts)
-      .filter(k => counts[k] > 0)
-      .map(k => {
-        const pct = (counts[k] / totalHikes) * 100;
-        return `<div class="${colors[k]}" style="width:${pct}%" title="${k}: ${counts[k]} (${Math.round(pct)}%)"></div>`;
+    barEl.innerHTML = seasonUI
+      .filter(s => counts[s.key] > 0)
+      .map(s => {
+        const pct = (counts[s.key] / totalHikes) * 100;
+        return `<div class="${s.bar} first:rounded-l-full last:rounded-r-full transition-all" style="width:${pct}%" title="${s.label}: ${counts[s.key]} (${Math.round(pct)}%)"></div>`;
       }).join('');
 
-    legendEl.innerHTML = Object.keys(counts)
-      .map(k => {
-        const pct = Math.round((counts[k] / totalHikes) * 100);
-        return `<span><span class="inline-block w-2 h-2 rounded-full ${colors[k]} mr-1"></span>${labels[k]} ${counts[k]} (${pct}%)</span>`;
-      }).join('');
+    legendEl.innerHTML = seasonUI.map(s => {
+      const n = counts[s.key];
+      const pct = Math.round((n / totalHikes) * 100);
+      return `
+        <div class="inline-flex items-center justify-center gap-1 py-0.5 rounded-lg bg-slate-50/80 border border-slate-100" title="${s.label}: ${n} hikes (${pct}%)">
+          <i data-lucide="${s.icon}" class="w-3.5 h-3.5 ${n > 0 ? s.text : 'text-slate-300'} shrink-0"></i>
+          <span class="text-xs font-bold tabular-nums ${n > 0 ? 'text-slate-700' : 'text-slate-300'}">${n}</span>
+        </div>`;
+    }).join('');
+  } else {
+    barEl.innerHTML = '';
+    legendEl.innerHTML = '';
   }
 }
 
