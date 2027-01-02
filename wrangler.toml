@@ -15,3 +15,17 @@ database_id = "c28fde41-4c41-4fa0-900a-07fa82ed4459"
 [[r2_buckets]]
 binding = "MEDIA_BUCKET"
 bucket_name = "peaks-media"
+
+# ==================== PREVIEW ENVIRONMENT ====================
+
+[env.preview]
+name = "peaks-tracker-preview"
+
+[[d1_databases]]
+binding = "peaks_db_preview"
+database_name = "peaks-db-preview"
+database_id = "d7073e12-9c87-46e8-9f7e-6e0612235b3e"
+
+[[r2_buckets]]
+bucket_name = "peaks-media-preview"
+binding = "peaks_media_preview"
