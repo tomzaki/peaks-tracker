@@ -233,19 +233,71 @@
     </section>
 
     <!-- VIEW 2: HIKES & ATTEMPTS -->
-    <section id="view-hikes" class="tab-view hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      
-      <!-- Filter Bar (matches Peaks List bar) -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <section id="view-hikes" class="tab-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- Stats Cards Row (matches Peaks List layout & height) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <!-- Card 1: Total Hikes + Partners -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Total Hikes</span>
+            <i data-lucide="footprints" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="hk-stat-total" class="text-2xl font-extrabold text-forest-800">0</span>
+            <span id="hk-stat-partners" class="text-sm text-slate-500">0 partners</span>
+          </div>
+          <div id="hk-stat-solo" class="mt-2.5 text-xs text-slate-500">0 group · 0 solo</div>
+        </div>
+
+        <!-- Card 2: Distance -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Distance</span>
+            <i data-lucide="route" class="w-4 h-4 text-sky-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="hk-stat-dist-total" class="text-2xl font-extrabold text-forest-800">0</span>
+            <span class="text-sm text-slate-500">miles logged</span>
+          </div>
+          <div id="hk-stat-dist-mmm" class="mt-2.5 text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
+        </div>
+
+        <!-- Card 3: Elevation Gain -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Elevation Gain</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="hk-stat-elev-total" class="text-2xl font-extrabold text-forest-800">0</span>
+            <span class="text-sm text-slate-500">ft climbed</span>
+          </div>
+          <div id="hk-stat-elev-mmm" class="mt-2.5 text-xs text-slate-500 font-mono">Min — · Avg — · Max —</div>
+        </div>
+
+        <!-- Card 4: Hikes by Season -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Hikes by Season</span>
+            <i data-lucide="pie-chart" class="w-4 h-4 text-forest-700"></i>
+          </div>
+          <div id="hk-stat-seasons-bar" class="w-full h-2.5 bg-slate-100 rounded-full mt-3 overflow-hidden flex"></div>
+          <div id="hk-stat-seasons-legend" class="mt-2 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] font-medium text-slate-600"></div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar (matches Peaks List bar) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 mb-5 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
         <div class="relative flex-1 max-w-md">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input id="hike-search" oninput="renderHikesList()" type="text" placeholder="Search hikes, peaks, or notes..."
-            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-500/30 focus:border-forest-600" />
+            class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600" />
         </div>
 
         <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
           <select id="hike-hiker-filter" onchange="renderHikesList()"
-            class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-forest-500/30 focus:border-forest-600">
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600">
             <option value="">All Hikers</option>
           </select>
 
@@ -257,7 +309,8 @@
         </div>
       </div>
 
-      <div id="hikes-list" class="space-y-4"></div>
+      <!-- Full-width Hike Cards -->
+      <div id="hikes-list" class="w-full space-y-4"></div>
     </section>
 
     <!-- VIEW 3: INTERACTIVE MAP -->

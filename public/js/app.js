@@ -415,11 +415,92 @@ function getThumbKey(r2Key) {
   return r2Key.endsWith('.webp') ? r2Key.replace(/\.webp$/, '_thumb.webp') : r2Key;
 }
 
+function renderHikeStats() {
+  const totalEl = document.getElementById('hk-stat-total');
+  if (!totalEl) return;
+
+  const totalHikes = hikes.length;
+  totalEl.textContent = totalHikes;
+
+  // Unique hiking partners (excluding Tom Zaki)
+  const partnerSet = new Set();
+  let soloCount = 0;
+  hikes.forEach(h => {
+    const others = (h.hikers || []).filter(hk => {
+      const full = `${hk.firstname || ''} ${hk.lastname || ''}`.trim().toLowerCase();
+      return full !== 'tom zaki' && (hk.firstname || '').trim().toLowerCase() !== 'tom';
+    });
+    if (others.length === 0) soloCount++;
+    others.forEach(hk => partnerSet.add(String(hk.id)));
+  });
+  document.getElementById('hk-stat-partners').textContent =
+    `${partnerSet.size} hiking partner${partnerSet.size === 1 ? '' : 's'}`;
+  document.getElementById('hk-stat-solo').textContent =
+    `${totalHikes - soloCount} group · ${soloCount} solo`;
+
+  // Distance stats
+  const dists = hikes.map(h => Number(h.distance_mi)).filter(n => Number.isFinite(n) && n > 0);
+  const dTotal = dists.reduce((a, b) => a + b, 0);
+  document.getElementById('hk-stat-dist-total').textContent = dTotal.toFixed(1);
+  if (dists.length) {
+    const dMin = Math.min(...dists).toFixed(1);
+    const dMax = Math.max(...dists).toFixed(1);
+    const dAvg = (dTotal / dists.length).toFixed(1);
+    document.getElementById('hk-stat-dist-mmm').textContent =
+      `Min ${dMin} · Avg ${dAvg} · Max ${dMax} mi`;
+  }
+
+  // Elevation stats
+  const elevs = hikes.map(h => Number(h.elevation_gain_ft)).filter(n => Number.isFinite(n) && n > 0);
+  const eTotal = elevs.reduce((a, b) => a + b, 0);
+  document.getElementById('hk-stat-elev-total').textContent = Math.round(eTotal).toLocaleString();
+  if (elevs.length) {
+    const eMin = Math.round(Math.min(...elevs)).toLocaleString();
+    const eMax = Math.round(Math.max(...elevs)).toLocaleString();
+    const eAvg = Math.round(eTotal / elevs.length).toLocaleString();
+    document.getElementById('hk-stat-elev-mmm').textContent =
+      `Min ${eMin} · Avg ${eAvg} · Max ${eMax} ft`;
+  }
+
+  // By Season stacked bar + counts/%
+  const counts = { spring: 0, summer: 0, fall: 0, winter: 0 };
+  hikes.forEach(h => {
+    const s = getDisplaySeason(h.date) || 'summer';
+    if (counts[s] !== undefined) counts[s]++;
+  });
+  const colors = {
+    spring: 'bg-emerald-500',
+    summer: 'bg-amber-400',
+    fall:   'bg-orange-500',
+    winter: 'bg-sky-500'
+  };
+  const labels = { spring: 'Spr', summer: 'Sum', fall: 'Fall', winter: 'Win' };
+  const barEl = document.getElementById('hk-stat-seasons-bar');
+  const legendEl = document.getElementById('hk-stat-seasons-legend');
+
+  if (totalHikes > 0) {
+    barEl.innerHTML = Object.keys(counts)
+      .filter(k => counts[k] > 0)
+      .map(k => {
+        const pct = (counts[k] / totalHikes) * 100;
+        return `<div class="${colors[k]}" style="width:${pct}%" title="${k}: ${counts[k]} (${Math.round(pct)}%)"></div>`;
+      }).join('');
+
+    legendEl.innerHTML = Object.keys(counts)
+      .map(k => {
+        const pct = Math.round((counts[k] / totalHikes) * 100);
+        return `<span><span class="inline-block w-2 h-2 rounded-full ${colors[k]} mr-1"></span>${labels[k]} ${counts[k]} (${pct}%)</span>`;
+      }).join('');
+  }
+}
+
 function renderHikesList() {
   const q = (document.getElementById('hike-search')?.value || '').trim().toLowerCase();
   const hikerFilter = document.getElementById('hike-hiker-filter')?.value || '';
   const container = document.getElementById('hikes-list');
   if (!container) return;
+
+  renderHikeStats();
 
   const seasonBadgeMeta = {
     spring: { icon: 'sprout',    classes: 'bg-emerald-100 text-emerald-800' },
@@ -461,12 +542,6 @@ function renderHikesList() {
         ${dispSeason}
       </span>`;
 
-    const gpxBadge = h.simplified_geojson
-      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <i data-lucide="route" class="w-3 h-3"></i> GPX Route
-        </span>`
-      : '';
-
     const peakBadges = (h.peaks || []).map(hp => {
       const p = getPeakById(hp.peak_id);
       if (!p) return '';
@@ -506,7 +581,6 @@ function renderHikesList() {
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-mono text-xs font-semibold text-slate-500">${h.date || '—'}</span>
               ${seasonPill}
-              ${gpxBadge}
             </div>
             <h3 class="text-base font-extrabold text-forest-900">${h.title}</h3>
           </div>
