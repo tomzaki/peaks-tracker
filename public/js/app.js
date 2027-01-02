@@ -190,7 +190,7 @@ function updateHeaderStats() {
 
   // Card 1: Standard Patch (All-Season Peaks)
   document.getElementById('card-summer-pct').textContent = `${patchPct}%`;
-  document.getElementById('card-summer-count').textContent = `${patchDone} / ${patchTotal} Patch Climbs`;
+  document.getElementById('card-summer-count').textContent = `${patchDone} / ${patchTotal} Peaks Climbed`;
   document.getElementById('bar-summer').style.width = `${patchPct}%`;
 
   // Card 2: Winter Round
