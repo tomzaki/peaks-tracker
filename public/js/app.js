@@ -1232,10 +1232,19 @@ function closeLightbox() {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    const lightbox = document.getElementById('lightbox');
-    if (lightbox && !lightbox.classList.contains('hidden')) {
-      closeLightbox();
+  if (e.key !== 'Escape') return;
+
+  const overlays = [
+    { id: 'lightbox', close: () => closeLightbox() },
+    { id: 'admin-login-modal', close: () => closeAdminLoginModal() },
+    { id: 'map-legend-card', close: () => toggleMapLegend?.(false) }
+  ];
+
+  for (const overlay of overlays) {
+    const el = document.getElementById(overlay.id);
+    if (el && !el.classList.contains('hidden')) {
+      overlay.close();
+      return;
     }
   }
 });
@@ -1453,6 +1462,67 @@ function updateAdminUI() {
   });
 }
 
+window.openAdminLoginModal = function() {
+  const modal = document.getElementById('admin-login-modal');
+  const input = document.getElementById('admin-password-input');
+  const errEl = document.getElementById('admin-login-error');
+  if (!modal || !input) return;
+
+  input.value = '';
+  if (errEl) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+  }
+  modal.classList.remove('hidden');
+  lucide.createIcons();
+  setTimeout(() => input.focus(), 50);
+};
+
+window.closeAdminLoginModal = function() {
+  const modal = document.getElementById('admin-login-modal');
+  if (modal) modal.classList.add('hidden');
+};
+
+window.submitAdminLogin = async function(event) {
+  event.preventDefault();
+  const input = document.getElementById('admin-password-input');
+  const errEl = document.getElementById('admin-login-error');
+  const submitBtn = document.getElementById('admin-login-submit');
+  const password = input?.value || '';
+  if (!password) return;
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Checking...';
+  }
+  if (errEl) errEl.classList.add('hidden');
+
+  try {
+    const ok = await window.PeaksAPI.login(password);
+    if (!ok) {
+      if (errEl) {
+        errEl.textContent = 'Incorrect password. Please try again.';
+        errEl.classList.remove('hidden');
+      }
+      input.select();
+      return;
+    }
+    setAdminUnlockedState(true);
+    closeAdminLoginModal();
+    showToast('Editing unlocked.');
+  } catch (err) {
+    if (errEl) {
+      errEl.textContent = 'Could not verify password right now.';
+      errEl.classList.remove('hidden');
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Unlock';
+    }
+  }
+};
+
 window.toggleAdminMode = async function() {
   if (adminUnlocked) {
     await window.PeaksAPI.logout();
@@ -1460,22 +1530,7 @@ window.toggleAdminMode = async function() {
     showToast('Read-only mode enabled.');
     return;
   }
-
-  const key = prompt('Enter admin password:');
-  document.activeElement?.blur();
-  if (!key) return;
-
-  try {
-    const ok = await window.PeaksAPI.login(key);
-    if (!ok) {
-      showToast('Incorrect password.');
-      return;
-    }
-    setAdminUnlockedState(true);
-    showToast('Editing unlocked.');
-  } catch (err) {
-    showToast('Could not verify password right now.');
-  }
+  openAdminLoginModal();
 };
 
 async function compressImageToWebP(fileOrBlob, maxDim = 1600, quality = 0.8) {

@@ -612,6 +612,45 @@
     </div>
   </div>
 
+  <!-- ==================== ADMIN LOGIN MODAL ==================== -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-[1050] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAdminLoginModal()">
+    <div class="modal-animate bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 bg-forest-800 text-white flex items-center justify-between">
+        <h2 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="lock" class="w-4 h-4 text-emerald-300"></i>
+          Unlock Editing
+        </h2>
+        <button type="button" onclick="closeAdminLoginModal()" class="p-1 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitAdminLogin(event)" class="p-5 space-y-4">
+        <div>
+          <label for="admin-password-input" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Admin Password</label>
+          <input
+            id="admin-password-input"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="Enter password..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600/30 focus:border-forest-600"
+          />
+          <p id="admin-login-error" class="hidden text-xs text-rose-600 font-medium mt-1.5"></p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAdminLoginModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button id="admin-login-submit" type="submit" class="px-4 py-2 rounded-xl bg-forest-800 hover:bg-forest-700 text-white text-sm font-bold shadow-sm transition">
+            Unlock
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== PHOTO LIGHTBOX ==================== -->
   <div id="lightbox" class="hidden fixed inset-0 z-[1000] bg-black/90 flex items-center justify-center p-4" onclick="closeLightbox()">
     <button class="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white hover:bg-white/20">
